@@ -12,6 +12,7 @@ import (
 	"github.com/foohq/foojank/clients/gateway"
 	"github.com/foohq/foojank/internal/foojankgw"
 	"github.com/foohq/foojank/internal/foojankgw/launcher"
+	"github.com/foohq/foojank/internal/queue"
 
 	"github.com/foohq/foojank/cmd/foojankgw/flags"
 
@@ -45,6 +46,11 @@ func NewCommand() *cli.Command {
 				Name:    flags.Credential,
 				Usage:   "set credential",
 				Sources: flags.Env(flags.Credential),
+			},
+			&cli.StringFlag{
+				Name:    flags.DatabaseDir,
+				Usage:   "set path to a database directory",
+				Sources: flags.Env(flags.DatabaseDir),
 			},
 			&cli.BoolFlag{
 				Name:    flags.NoColor,
@@ -82,47 +88,42 @@ func before(ctx context.Context, c *cli.Command) (context.Context, error) {
 }
 
 func action(ctx context.Context, c *cli.Command) error {
-	//conf := actions.GetConfigFromContext(ctx)
+	conf := actions.GetConfigFromContext(ctx)
 	logger := actions.GetLoggerFromContext(ctx)
 	srv := actions.GetServerFromContext(ctx)
 
-	gatewayID := srv.UserID()
+	databaseDir, _ := conf.String(flags.DatabaseDir)
 
 	db, err := nutsdb.Open(
 		nutsdb.DefaultOptions,
-		nutsdb.WithDir("/tmp/nutsdb"), // TODO: change me (option --database-dir)
+		nutsdb.WithDir(databaseDir),
 	)
 	if err != nil {
 		logger.ErrorContext(ctx, "Cannot open database: %v", err)
 		return err
 	}
 
-	// TODO: configure bucket name!
-	bucket := "test"
-	err = db.Update(func(tx *nutsdb.Tx) error {
-		if tx.ExistBucket(nutsdb.DataStructureList, bucket) {
-			return nil
-		}
-		return tx.NewBucket(nutsdb.DataStructureList, bucket)
-	})
+	agentInbox := queue.New(db, "agent-inbox")
+	err = agentInbox.Open()
 	if err != nil {
-		logger.ErrorContext(ctx, "Cannot create bucket %q: %v", bucket, err)
+		logger.ErrorContext(ctx, "Cannot open queue %q: %v", "agent-inbox", err)
 		return err
 	}
 
 	// TODO: add option --adapters-config (or a better alternative)
 	/*
 		{
-			"adapters": {
-				"http-adapter": {
+			"adapters": [
+				{
+					"name": "http-adapter",
 					"path": "/path/to/adapter",
 					"args": ["arg", "arg2"]
-					"env": ...
-					TODO!
 				}
-			}
+			]
 		}
 	*/
+
+	gatewayID := srv.UserID()
 
 	err = foojankgw.New(logger, foojankgw.Config{
 		Consumer: consumer.New(logger, consumer.Config{
@@ -130,17 +131,16 @@ func action(ctx context.Context, c *cli.Command) error {
 			GatewayID:  gatewayID,
 		}),
 		Handler: handler.New(logger, handler.Config{
-			Gateway: gateway.New(srv),
-			DB:      db,
+			Gateway:    gateway.New(srv),
+			AgentInbox: agentInbox,
 		}),
 		Publisher: publisher.New(logger, publisher.Config{
 			Connection: srv.Conn(),
 		}),
 		Launcher: launcher.New(logger, launcher.Config{
-			Gateway: nil,
+			AgentInbox: agentInbox,
 		}),
-		// TODO
-		Adapters: nil,
+		Adapters: nil, // TODO
 	}).Start(ctx)
 	if err != nil {
 		logger.ErrorContext(ctx, "Cannot start daemon: %v", err)
@@ -154,6 +154,7 @@ func validateConfiguration(conf *config.Config) error {
 	for _, opt := range []string{
 		flags.ServerURL,
 		flags.Credential,
+		flags.DatabaseDir,
 	} {
 		switch opt {
 		case flags.ServerURL:
@@ -165,6 +166,11 @@ func validateConfiguration(conf *config.Config) error {
 			v, ok := conf.String(opt)
 			if !ok || v == "" {
 				return errors.New("credential not configured")
+			}
+		case flags.DatabaseDir:
+			v, ok := conf.String(opt)
+			if !ok || v == "" {
+				return errors.New("database directory not configured")
 			}
 		}
 	}
