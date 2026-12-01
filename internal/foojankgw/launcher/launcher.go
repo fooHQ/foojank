@@ -12,10 +12,11 @@ import (
 	"github.com/foohq/foojank/adapter"
 	"github.com/foohq/foojank/internal/foojankgw"
 	"github.com/foohq/foojank/internal/log"
+	"github.com/foohq/foojank/internal/queue"
 )
 
 type Config struct {
-	Gateway adapter.Gateway
+	AgentInbox *queue.Queue
 }
 
 type Launcher struct {
@@ -68,9 +69,14 @@ func (l *Launcher) supervise(ctx context.Context, name, path string, args []stri
 		return err
 	}
 
-	dispensed, err := proto.Dispense(name)
+	raw, err := proto.Dispense(name)
 	if err != nil {
 		return err
+	}
+
+	dispensed, ok := raw.(adapter.Adapter)
+	if !ok {
+		return errors.New("invalid value dispensed")
 	}
 
 	err = l.started(dispensed)
@@ -101,18 +107,15 @@ loop:
 	return nil
 }
 
-func (l *Launcher) started(dispensed any) error {
-	p, ok := dispensed.(adapter.Adapter)
-	if !ok {
-		return errors.New("invalid value dispensed")
-	}
-
-	err := p.Setup()
+func (l *Launcher) started(a adapter.Adapter) error {
+	err := a.Setup()
 	if err != nil {
 		return err
 	}
 
-	err = p.AttachGateway(l.conf.Gateway)
+	err = a.AttachGateway(gateway{
+		queue: l.conf.AgentInbox,
+	})
 	if err != nil {
 		return err
 	}
@@ -120,20 +123,27 @@ func (l *Launcher) started(dispensed any) error {
 	return nil
 }
 
-func (l *Launcher) stopped(dispensed any, err error) error {
-	p, ok := dispensed.(adapter.Adapter)
-	if !ok {
-		return errors.New("invalid value dispensed")
-	}
-
+func (l *Launcher) stopped(a adapter.Adapter, err error) error {
 	if err != nil {
-		return nil
+		return err
 	}
 
-	err = p.Shutdown()
+	err = a.Shutdown()
 	if err != nil {
 		return err
 	}
 
 	return nil
+}
+
+type gateway struct {
+	queue *queue.Queue
+}
+
+func (g gateway) GetMessages(agentID string, n int) ([][]byte, error) {
+	return g.queue.Peek([]byte(agentID), n)
+}
+
+func (g gateway) AckMessages(agentID string, n int) error {
+	return g.queue.Discard([]byte(agentID), n)
 }

@@ -4,9 +4,8 @@ import (
 	"context"
 	"strings"
 
-	"github.com/nutsdb/nutsdb"
-
 	"github.com/foohq/foojank/clients/gateway"
+	"github.com/foohq/foojank/internal/queue"
 	protogw "github.com/foohq/foojank/proto/gateway"
 
 	"github.com/foohq/foojank/internal/log"
@@ -14,8 +13,8 @@ import (
 )
 
 type Config struct {
-	Gateway *gateway.Client
-	DB      *nutsdb.DB
+	Gateway    *gateway.Client
+	AgentInbox *queue.Queue
 }
 
 type Handler struct {
@@ -69,15 +68,7 @@ func (h *Handler) CreateJob(ctx context.Context, params map[string]string, req p
 	// TODO: validate request!
 	agentID := req.AgentID
 
-	err := h.conf.DB.Update(func(tx *nutsdb.Tx) error {
-		// TODO: change the bucket name!
-		// TODO: assign the value!
-		err := tx.RPush("test", []byte(agentID), []byte(agentID), []byte("start_job_request_data"))
-		if err != nil {
-			return err
-		}
-		return nil
-	})
+	err := h.conf.AgentInbox.Push([]byte(agentID), []byte(agentID)) // TODO: push an actual value!
 	if err != nil {
 		h.logger.WarnContext(ctx, "Cannot create job: %v", err)
 		return protogw.CreateJobResponse{
