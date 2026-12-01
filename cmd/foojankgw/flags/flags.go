@@ -16,6 +16,7 @@ const (
 	ServerURL         = "server-url"
 	ServerCertificate = "server-certificate"
 	Credential        = "credential"
+	DatabaseDir       = "database-dir"
 	Format            = "format"
 	NoColor           = "no-color"
 	Name              = "name"
