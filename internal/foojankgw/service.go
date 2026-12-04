@@ -224,7 +224,6 @@ func handler(ctx context.Context, logger *log.Logger, handler Handler, inputCh <
 }
 
 type Adapter interface {
-	Name() string
 	Path() string
 	Args() []string
 	RestartDelay() time.Duration
