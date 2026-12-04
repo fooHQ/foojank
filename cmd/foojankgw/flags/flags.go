@@ -17,6 +17,7 @@ const (
 	ServerCertificate = "server-certificate"
 	Credential        = "credential"
 	DatabaseDir       = "database-dir"
+	AdaptersDir       = "adapters-dir"
 	Format            = "format"
 	NoColor           = "no-color"
 	Name              = "name"
