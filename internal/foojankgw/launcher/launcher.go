@@ -38,7 +38,7 @@ func (l *Launcher) Launch(ctx context.Context, a foojankgw.Adapter) error {
 	}
 
 	for {
-		err := l.supervise(ctx, a.Name(), a.Path(), a.Args())
+		err := l.supervise(ctx, a.Path(), a.Args())
 		if err != nil {
 			return err
 		}
@@ -47,16 +47,16 @@ func (l *Launcher) Launch(ctx context.Context, a foojankgw.Adapter) error {
 		case <-time.After(delay):
 			continue
 		case <-ctx.Done():
-			return ctx.Err()
+			return nil
 		}
 	}
 }
 
-func (l *Launcher) supervise(ctx context.Context, name, path string, args []string) error {
+func (l *Launcher) supervise(ctx context.Context, path string, args []string) error {
 	c := plugin.NewClient(&plugin.ClientConfig{
 		HandshakeConfig: adapter.HandshakeConfig,
 		Plugins: plugin.PluginSet{
-			name: &adapter.Plugin{},
+			adapter.PluginName: &adapter.Plugin{},
 		},
 		Cmd:        exec.Command(path, args...),
 		SyncStdout: os.Stdout,
@@ -69,7 +69,7 @@ func (l *Launcher) supervise(ctx context.Context, name, path string, args []stri
 		return err
 	}
 
-	raw, err := proto.Dispense(name)
+	raw, err := proto.Dispense(adapter.PluginName)
 	if err != nil {
 		return err
 	}
@@ -141,9 +141,13 @@ type gateway struct {
 }
 
 func (g gateway) GetMessages(agentID string, n int) ([][]byte, error) {
+	println("GET MESSAGES!")
+	defer println("GET MESSAGES DONE!")
 	return g.queue.Peek([]byte(agentID), n)
 }
 
 func (g gateway) AckMessages(agentID string, n int) error {
+	println("ACK MESSAGES!")
+	defer println("ACK MESSAGES DONE!")
 	return g.queue.Discard([]byte(agentID), n)
 }

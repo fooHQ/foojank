@@ -57,10 +57,12 @@ func (h *Handler) Match(msg message.Msg) (func(context.Context) message.Msg, boo
 }
 
 func (h *Handler) RegisterAgent(ctx context.Context, params map[string]string, req protogw.RegisterAgentRequest) protogw.RegisterAgentResponse {
+	// TODO: pass to adapter
 	return protogw.RegisterAgentResponse{}
 }
 
 func (h *Handler) UnregisterAgent(ctx context.Context, params map[string]string, req protogw.UnregisterAgentRequest) protogw.UnregisterAgentResponse {
+	// TODO: pass to adapter
 	return protogw.UnregisterAgentResponse{}
 }
 
