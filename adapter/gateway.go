@@ -7,12 +7,12 @@ type Gateway interface {
 	AckMessages(agentID string, n int) error
 }
 
-type getMessagesArgs struct {
+type GetMessagesArgs struct {
 	AgentID string
 	N       int
 }
 
-type ackMessagesArgs struct {
+type AckMessagesArgs struct {
 	AgentID string
 	N       int
 }
@@ -23,7 +23,7 @@ type GatewayRPCClient struct {
 
 func (c *GatewayRPCClient) GetMessages(agentID string, n int) ([][]byte, error) {
 	var resp [][]byte
-	err := c.cli.Call("Plugin.GetMessages", getMessagesArgs{
+	err := c.cli.Call("Plugin.GetMessages", GetMessagesArgs{
 		AgentID: agentID,
 		N:       n,
 	}, &resp)
@@ -35,7 +35,7 @@ func (c *GatewayRPCClient) GetMessages(agentID string, n int) ([][]byte, error) 
 
 func (c *GatewayRPCClient) AckMessages(agentID string, n int) error {
 	var reply struct{}
-	return c.cli.Call("Plugin.AckMessages", ackMessagesArgs{
+	return c.cli.Call("Plugin.AckMessages", AckMessagesArgs{
 		AgentID: agentID,
 		N:       n,
 	}, &reply)
@@ -45,7 +45,7 @@ type GatewayRPCServer struct {
 	impl Gateway
 }
 
-func (s *GatewayRPCServer) GetMessages(args getMessagesArgs, resp *[][]byte) error {
+func (s *GatewayRPCServer) GetMessages(args GetMessagesArgs, resp *[][]byte) error {
 	v, err := s.impl.GetMessages(args.AgentID, args.N)
 	if err != nil {
 		return err
@@ -54,6 +54,6 @@ func (s *GatewayRPCServer) GetMessages(args getMessagesArgs, resp *[][]byte) err
 	return nil
 }
 
-func (s *GatewayRPCServer) AckMessages(args ackMessagesArgs, _ *struct{}) error {
+func (s *GatewayRPCServer) AckMessages(args AckMessagesArgs, _ *struct{}) error {
 	return s.impl.AckMessages(args.AgentID, args.N)
 }

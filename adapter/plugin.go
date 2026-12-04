@@ -6,6 +6,8 @@ import (
 	"github.com/hashicorp/go-plugin"
 )
 
+const PluginName = "foojank-adapter"
+
 var HandshakeConfig = plugin.HandshakeConfig{
 	ProtocolVersion:  1,
 	MagicCookieKey:   "FOOJANK_GATEWAY_ADAPTER",
