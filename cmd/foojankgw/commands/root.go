@@ -14,8 +14,8 @@ import (
 
 func NewCommand() *cli.Command {
 	return &cli.Command{
-		Name:    "foojank-http-gateway",
-		Usage:   "HTTP Gateway for Foojank C2 framework",
+		Name:    "foojankgw",
+		Usage:   "Gateway for Foojank C2 framework",
 		Version: foojank.Version(),
 		Commands: []*cli.Command{
 			credential.NewCommand(),
