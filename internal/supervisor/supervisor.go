@@ -5,57 +5,98 @@ import (
 	"errors"
 	"os/exec"
 	"slices"
+	"sync"
 	"time"
 
 	"github.com/hashicorp/go-plugin"
-
-	"github.com/foohq/foojank/adapter"
 )
 
 type Plugin struct {
 	Name         string
 	Args         []string
 	Config       plugin.ClientConfig
-	Started      func(any) error
-	Stopped      func(any, error) error
-	Events       map[int]func(any, any) error
+	Started      func(context.Context, any) error
+	Stopped      func(context.Context, any, error) error
+	Events       map[int]func(context.Context, any, any) error
 	RestartDelay time.Duration
 }
 
-type Supervisor struct{}
+type Event struct {
+	Code int
+	Data any
+}
 
-func (s *Supervisor) Emit(event int, data any) error {
-	// TODO: must pass event and execute the event handle
-	return nil
+type Supervisor struct {
+	doneCh  chan struct{}
+	eventCh chan Event
+	err     error
+	mx      sync.RWMutex
+	cancel  context.CancelFunc
+}
+
+func Run(ctx context.Context, p Plugin) *Supervisor {
+	ctx, cancel := context.WithCancel(ctx)
+	s := &Supervisor{
+		doneCh:  make(chan struct{}),
+		eventCh: make(chan Event, 5),
+		cancel:  cancel,
+	}
+	go func() {
+		err := s.supervise(ctx, p)
+		s.mx.Lock()
+		s.err = err
+		s.mx.Unlock()
+		close(s.doneCh)
+	}()
+	return s
+}
+
+func (s *Supervisor) Emit(ctx context.Context, event Event) error {
+	select {
+	case s.eventCh <- event:
+		return nil
+	case <-s.doneCh:
+		return errors.New("supervisor is not running")
+	case <-ctx.Done():
+		return ctx.Err()
+	}
 }
 
 func (s *Supervisor) Close() error {
-	// TODO: must terminate all running plugins
+	s.cancel()
+	<-s.doneCh
 	return nil
 }
 
-func Run(ctx context.Context, p Plugin) (*Supervisor, error) {
+func (s *Supervisor) Error() error {
+	s.mx.RLock()
+	err := s.err
+	s.mx.RUnlock()
+	return err
+}
+
+func (s *Supervisor) supervise(ctx context.Context, p Plugin) error {
 	delay := p.RestartDelay
 	if delay <= 0 {
 		delay = 1 * time.Second
 	}
 
 	for {
-		err := supervise(ctx, p)
+		err := s.run(ctx, p)
 		if err != nil {
-			return nil, err
+			return err
 		}
 
 		select {
 		case <-time.After(delay):
 			continue
 		case <-ctx.Done():
-			return nil, nil
+			return nil
 		}
 	}
 }
 
-func supervise(ctx context.Context, p Plugin) error {
+func (s *Supervisor) run(ctx context.Context, p Plugin) error {
 	clientConf := p.Config
 	clientConf.Cmd = cloneCmd(clientConf.Cmd)
 
@@ -67,19 +108,16 @@ func supervise(ctx context.Context, p Plugin) error {
 		return err
 	}
 
-	raw, err := proto.Dispense(adapter.PluginName)
+	dispensed, err := proto.Dispense(p.Name)
 	if err != nil {
 		return err
 	}
 
-	dispensed, ok := raw.(adapter.Adapter)
-	if !ok {
-		return errors.New("invalid value dispensed")
-	}
-
-	err = p.Started(dispensed)
-	if err != nil {
-		return err
+	if p.Started != nil {
+		err = p.Started(ctx, dispensed)
+		if err != nil {
+			return err
+		}
 	}
 
 	// Observe if client hasn't exited.
@@ -89,24 +127,39 @@ loop:
 			err = errors.New("plugin exited")
 			break
 		}
+
 		select {
+		case event := <-s.eventCh:
+			if p.Events[event.Code] != nil {
+				err := p.Events[event.Code](ctx, dispensed, event.Data)
+				if err != nil {
+					return err
+				}
+			}
+			continue
+
 		case <-time.After(500 * time.Millisecond):
 			continue
-			// TODO: handle emitted events!
+
 		case <-ctx.Done():
 			break loop
 		}
 	}
 
-	err = p.Stopped(dispensed, err)
-	if err != nil {
-		return err
+	if p.Stopped != nil {
+		err = p.Stopped(ctx, dispensed, err)
+		if err != nil {
+			return err
+		}
 	}
 
 	return nil
 }
 
 func cloneCmd(in *exec.Cmd) *exec.Cmd {
+	if in == nil {
+		return nil
+	}
 	out := &exec.Cmd{
 		Path:        in.Path,
 		Args:        slices.Clone(in.Args),
