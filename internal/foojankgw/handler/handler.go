@@ -6,6 +6,7 @@ import (
 
 	"github.com/foohq/foojank/clients/gateway"
 	"github.com/foohq/foojank/internal/queue"
+	"github.com/foohq/foojank/internal/supervisor"
 	protogw "github.com/foohq/foojank/proto/gateway"
 
 	"github.com/foohq/foojank/internal/log"
@@ -15,6 +16,7 @@ import (
 type Config struct {
 	Gateway    *gateway.Client
 	AgentInbox *queue.Queue
+	Units      []supervisor.Unit
 }
 
 type Handler struct {
@@ -26,6 +28,16 @@ func New(logger *log.Logger, conf Config) *Handler {
 	return &Handler{
 		conf:   conf,
 		logger: logger,
+	}
+}
+
+func (h *Handler) Init() error {
+	for _, unit := range h.conf.Units {
+		supervisor.Run(context.Background(), supervisor.Config{
+			Unit:    unit,
+			Started: nil,
+			Stopped: nil,
+		})
 	}
 }
 
@@ -57,12 +69,12 @@ func (h *Handler) Match(msg message.Msg) (func(context.Context) message.Msg, boo
 }
 
 func (h *Handler) RegisterAgent(ctx context.Context, params map[string]string, req protogw.RegisterAgentRequest) protogw.RegisterAgentResponse {
-	// TODO: pass to adapter
+	// TODO: pass to all adapters
 	return protogw.RegisterAgentResponse{}
 }
 
 func (h *Handler) UnregisterAgent(ctx context.Context, params map[string]string, req protogw.UnregisterAgentRequest) protogw.UnregisterAgentResponse {
-	// TODO: pass to adapter
+	// TODO: pass to all adapters
 	return protogw.UnregisterAgentResponse{}
 }
 

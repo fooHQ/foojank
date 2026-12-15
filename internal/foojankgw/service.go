@@ -15,8 +15,6 @@ type Config struct {
 	Consumer  Consumer
 	Handler   Handler
 	Publisher Publisher
-	Launcher  Launcher
-	Adapters  []Adapter
 }
 
 type Service struct {
@@ -74,19 +72,6 @@ func (s *Service) Start(ctx context.Context) error {
 			err := publisher(publisherCtx, s.logger, s.args.Publisher, publisherInCh)
 			if err != nil {
 				s.logger.ErrorContext(ctx, "NATS publisher error: %v", err)
-			}
-			termCh <- err
-		})
-	}
-
-	launcherCtx, launcherCancel := context.WithCancel(context.Background())
-	cancels = append(cancels, launcherCancel)
-
-	{
-		wg.Go(func() {
-			err := launcher(launcherCtx, s.logger, s.args.Launcher, s.args.Adapters)
-			if err != nil {
-				s.logger.ErrorContext(ctx, "Launcher error: %v", err)
 			}
 			termCh <- err
 		})
@@ -221,37 +206,6 @@ func handler(ctx context.Context, logger *log.Logger, handler Handler, inputCh <
 			return nil
 		}
 	}
-}
-
-type Adapter interface {
-	Path() string
-	Args() []string
-	RestartDelay() time.Duration
-}
-
-type Launcher interface {
-	Launch(context.Context, Adapter) error
-}
-
-func launcher(ctx context.Context, logger *log.Logger, launcher Launcher, adapters []Adapter) error {
-	logger.InfoContext(ctx, "Service %q started", "foojankgw.launcher")
-	defer logger.InfoContext(ctx, "Service %q stopped", "foojankgw.launcher")
-
-	var wg sync.WaitGroup
-
-	for _, a := range adapters {
-		wg.Go(func() {
-			err := launcher.Launch(ctx, a)
-			if err != nil && !errors.Is(err, context.Canceled) {
-				logger.WarnContext(ctx, "Adapter failed with an error: %v", err)
-				return
-			}
-		})
-	}
-
-	wg.Wait()
-
-	return nil
 }
 
 func callWithTimeout(ctx context.Context, timeout time.Duration, fn func(context.Context) message.Msg) message.Msg {

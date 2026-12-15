@@ -13,8 +13,8 @@ import (
 	"github.com/foohq/foojank"
 	"github.com/foohq/foojank/clients/gateway"
 	"github.com/foohq/foojank/internal/foojankgw"
-	"github.com/foohq/foojank/internal/foojankgw/launcher"
 	"github.com/foohq/foojank/internal/queue"
+	"github.com/foohq/foojank/internal/supervisor"
 
 	"github.com/foohq/foojank/cmd/foojankgw/flags"
 
@@ -94,21 +94,21 @@ func before(ctx context.Context, c *cli.Command) (context.Context, error) {
 	return ctx, nil
 }
 
-type adapter struct {
+type unit struct {
 	path         string
 	args         []string
 	restartDelay time.Duration
 }
 
-func (a *adapter) Path() string {
+func (a *unit) Path() string {
 	return a.path
 }
 
-func (a *adapter) Args() []string {
+func (a *unit) Args() []string {
 	return a.args
 }
 
-func (a *adapter) RestartDelay() time.Duration {
+func (a *unit) RestartDelay() time.Duration {
 	return a.restartDelay
 }
 
@@ -136,11 +136,11 @@ func action(ctx context.Context, c *cli.Command) error {
 		return err
 	}
 
-	var adapters []foojankgw.Adapter
+	var units []supervisor.Unit
 	// TODO: remove hardcoded slice
 	for _, name := range []string{"foojank-http-adapter"} {
 		// TODO: configure adapter!
-		adapters = append(adapters, &adapter{
+		units = append(units, &unit{
 			path:         filepath.Join(adaptersDir, name),
 			args:         []string{},
 			restartDelay: 4 * time.Second,
@@ -161,10 +161,6 @@ func action(ctx context.Context, c *cli.Command) error {
 		Publisher: publisher.New(logger, publisher.Config{
 			Connection: srv.Conn(),
 		}),
-		Launcher: launcher.New(logger, launcher.Config{
-			AgentInbox: agentInbox,
-		}),
-		Adapters: adapters,
 	}).Start(ctx)
 	if err != nil {
 		logger.ErrorContext(ctx, "Cannot start daemon: %v", err)
