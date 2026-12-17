@@ -68,11 +68,11 @@ func TestMarshalUnmarshal(t *testing.T) {
 		CreatedAt:   1700000000,
 	}
 	testAdapter := daemon.Adapter{
-		ID:           "adapter1",
-		Name:         "azqueue",
-		Description:  "azure queue adapter",
-		GatewayIDs:   []string{"UDUMMYGATEWAYPUBLICKEY", "UDUMMYGATEWAYPUBLICKEY2"},
-		GatewayNames: []string{"gw1", "gw2"},
+		ID:          "adapter1",
+		Name:        "azqueue",
+		Description: "azure queue adapter",
+		GatewayID:   "UDUMMYGATEWAYPUBLICKEY",
+		GatewayName: "gw1",
 		Config: map[string]any{
 			"blob":     []byte{0x01, 0x02},
 			"count":    int64(2),
@@ -969,21 +969,20 @@ func TestMarshalUnmarshal(t *testing.T) {
 			input: daemon.CreateAdapterRequest{
 				Name:        "azqueue",
 				Description: "azure queue adapter",
-				GatewayRefs: []string{"gw1", "gw2"},
+				GatewayRef:  "gw1",
 				Config:      testAdapter.Config,
 			},
 			want: daemon.CreateAdapterRequest{
 				Name:        "azqueue",
 				Description: "azure queue adapter",
-				GatewayRefs: []string{"gw1", "gw2"},
+				GatewayRef:  "gw1",
 				Config:      testAdapter.Config,
 			},
 		},
 		{
 			name: "CreateAdapterRequest with empty fields",
 			input: daemon.CreateAdapterRequest{
-				GatewayRefs: []string{},
-				Config:      map[string]any{},
+				Config: map[string]any{},
 			},
 			want: daemon.CreateAdapterRequest{},
 		},
