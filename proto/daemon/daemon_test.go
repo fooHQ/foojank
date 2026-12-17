@@ -67,6 +67,25 @@ func TestMarshalUnmarshal(t *testing.T) {
 		Privileges:  []string{"USER.CREATE", "USER.GET"},
 		CreatedAt:   1700000000,
 	}
+	testAdapter := daemon.Adapter{
+		ID:           "adapter1",
+		Name:         "azqueue",
+		Description:  "azure queue adapter",
+		GatewayIDs:   []string{"UDUMMYGATEWAYPUBLICKEY", "UDUMMYGATEWAYPUBLICKEY2"},
+		GatewayNames: []string{"gw1", "gw2"},
+		Config: map[string]any{
+			"blob":     []byte{0x01, 0x02},
+			"count":    int64(2),
+			"enabled":  true,
+			"endpoint": "https://example.test",
+			"extra":    map[string]any{"region": "us"},
+			"note":     nil,
+			"ratio":    1.5,
+			"retries":  float64(3),
+			"tags":     []any{"a", "b"},
+		},
+		CreatedAt: 1700000000,
+	}
 	testJob := daemon.Job{
 		ID:          "job1",
 		GatewayID:   "UDUMMYGATEWAYPUBLICKEY",
@@ -946,6 +965,113 @@ func TestMarshalUnmarshal(t *testing.T) {
 			want:  daemon.HealthCheckResponse{Error: testError},
 		},
 		{
+			name: "CreateAdapterRequest",
+			input: daemon.CreateAdapterRequest{
+				Name:        "azqueue",
+				Description: "azure queue adapter",
+				GatewayRefs: []string{"gw1", "gw2"},
+				Config:      testAdapter.Config,
+			},
+			want: daemon.CreateAdapterRequest{
+				Name:        "azqueue",
+				Description: "azure queue adapter",
+				GatewayRefs: []string{"gw1", "gw2"},
+				Config:      testAdapter.Config,
+			},
+		},
+		{
+			name: "CreateAdapterRequest with empty fields",
+			input: daemon.CreateAdapterRequest{
+				GatewayRefs: []string{},
+				Config:      map[string]any{},
+			},
+			want: daemon.CreateAdapterRequest{},
+		},
+		{
+			name: "CreateAdapterResponse",
+			input: daemon.CreateAdapterResponse{
+				ID: "adapter1",
+			},
+			want: daemon.CreateAdapterResponse{
+				ID: "adapter1",
+			},
+		},
+		{
+			name:  "CreateAdapterResponse with error",
+			input: daemon.CreateAdapterResponse{Error: testError},
+			want:  daemon.CreateAdapterResponse{Error: testError},
+		},
+		{
+			name: "GetAdapterRequest",
+			input: daemon.GetAdapterRequest{
+				AdapterRef: "azqueue",
+			},
+			want: daemon.GetAdapterRequest{
+				AdapterRef: "azqueue",
+			},
+		},
+		{
+			name: "GetAdapterResponse",
+			input: daemon.GetAdapterResponse{
+				Adapter: testAdapter,
+			},
+			want: daemon.GetAdapterResponse{
+				Adapter: testAdapter,
+			},
+		},
+		{
+			name:  "GetAdapterResponse with error",
+			input: daemon.GetAdapterResponse{Error: testError},
+			want:  daemon.GetAdapterResponse{Error: testError},
+		},
+		{
+			name:  "ListAdaptersRequest",
+			input: daemon.ListAdaptersRequest{},
+			want:  daemon.ListAdaptersRequest{},
+		},
+		{
+			name: "ListAdaptersResponse",
+			input: daemon.ListAdaptersResponse{
+				Adapters: []daemon.Adapter{testAdapter},
+			},
+			want: daemon.ListAdaptersResponse{
+				Adapters: []daemon.Adapter{testAdapter},
+			},
+		},
+		{
+			name: "ListAdaptersResponse with empty slice",
+			input: daemon.ListAdaptersResponse{
+				Adapters: []daemon.Adapter{},
+			},
+			want: daemon.ListAdaptersResponse{
+				Adapters: nil,
+			},
+		},
+		{
+			name:  "ListAdaptersResponse with error",
+			input: daemon.ListAdaptersResponse{Error: testError},
+			want:  daemon.ListAdaptersResponse{Error: testError},
+		},
+		{
+			name: "DeleteAdapterRequest",
+			input: daemon.DeleteAdapterRequest{
+				AdapterRef: "azqueue",
+			},
+			want: daemon.DeleteAdapterRequest{
+				AdapterRef: "azqueue",
+			},
+		},
+		{
+			name:  "DeleteAdapterResponse",
+			input: daemon.DeleteAdapterResponse{},
+			want:  daemon.DeleteAdapterResponse{},
+		},
+		{
+			name:  "DeleteAdapterResponse with error",
+			input: daemon.DeleteAdapterResponse{Error: testError},
+			want:  daemon.DeleteAdapterResponse{Error: testError},
+		},
+		{
 			name: "pointer input",
 			input: &daemon.CreateUserRequest{
 				Name: "ops",
@@ -1183,6 +1309,33 @@ func TestListAuditSubject(t *testing.T) {
 func TestHealthCheckSubject(t *testing.T) {
 	got := daemon.HealthCheckSubject()
 	require.Equal(t, "FJ.DAEMON.RPC.HEALTH.CHECK", got)
+}
+
+func TestCreateAdapterSubject(t *testing.T) {
+	got := daemon.CreateAdapterSubject()
+	require.Equal(t, "FJ.DAEMON.RPC.ADAPTER.CREATE", got)
+}
+
+func TestGetAdapterSubject(t *testing.T) {
+	got := daemon.GetAdapterSubject()
+	require.Equal(t, "FJ.DAEMON.RPC.ADAPTER.GET", got)
+}
+
+func TestListAdaptersSubject(t *testing.T) {
+	got := daemon.ListAdaptersSubject()
+	require.Equal(t, "FJ.DAEMON.RPC.ADAPTER.LIST", got)
+}
+
+func TestDeleteAdapterSubject(t *testing.T) {
+	got := daemon.DeleteAdapterSubject()
+	require.Equal(t, "FJ.DAEMON.RPC.ADAPTER.DELETE", got)
+}
+
+func TestAdapterConfigUnsupportedValue(t *testing.T) {
+	_, err := daemon.Marshal(daemon.CreateAdapterRequest{
+		Config: map[string]any{"bad": struct{}{}},
+	})
+	require.Error(t, err)
 }
 
 func TestParseIssueJWTSubject(t *testing.T) {
