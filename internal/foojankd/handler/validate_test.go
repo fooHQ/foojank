@@ -392,6 +392,85 @@ func TestValidateCreateGatewayRequest(t *testing.T) {
 	}
 }
 
+func TestValidateCreateAdapterRequest(t *testing.T) {
+	tests := []struct {
+		name    string
+		req     protodaemon.CreateAdapterRequest
+		wantErr string
+		wantIs  error
+	}{
+		{
+			name: "valid",
+			req:  protodaemon.CreateAdapterRequest{Name: "http", GatewayRef: "gw1"},
+		},
+		{
+			name:    "empty name",
+			req:     protodaemon.CreateAdapterRequest{GatewayRef: "gw1"},
+			wantErr: "name is required",
+		},
+		{
+			name: "invalid name",
+			req: protodaemon.CreateAdapterRequest{
+				Name:       "bad name",
+				GatewayRef: "gw1",
+			},
+			wantIs: directory.ErrNameInvalid,
+		},
+		{
+			name:    "empty gateway ref",
+			req:     protodaemon.CreateAdapterRequest{Name: "http"},
+			wantErr: "ref is required",
+		},
+		{
+			name: "invalid gateway ref",
+			req: protodaemon.CreateAdapterRequest{
+				Name:       "http",
+				GatewayRef: "bad name",
+			},
+			wantIs: directory.ErrNameInvalid,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := handler.ValidateCreateAdapterRequest(tt.req)
+			if tt.wantErr == "" && tt.wantIs == nil {
+				require.NoError(t, err)
+				return
+			}
+			require.Error(t, err)
+			if tt.wantErr != "" {
+				require.EqualError(t, err, tt.wantErr)
+			}
+			if tt.wantIs != nil {
+				require.ErrorIs(t, err, tt.wantIs)
+			}
+		})
+	}
+}
+
+func TestValidateGetAdapterRequest(t *testing.T) {
+	err := handler.ValidateGetAdapterRequest(protodaemon.GetAdapterRequest{AdapterRef: "http"})
+	require.NoError(t, err)
+
+	err = handler.ValidateGetAdapterRequest(protodaemon.GetAdapterRequest{})
+	require.EqualError(t, err, "ref is required")
+
+	err = handler.ValidateGetAdapterRequest(protodaemon.GetAdapterRequest{AdapterRef: "bad name"})
+	require.ErrorIs(t, err, directory.ErrNameInvalid)
+}
+
+func TestValidateDeleteAdapterRequest(t *testing.T) {
+	err := handler.ValidateDeleteAdapterRequest(protodaemon.DeleteAdapterRequest{AdapterRef: "http"})
+	require.NoError(t, err)
+
+	err = handler.ValidateDeleteAdapterRequest(protodaemon.DeleteAdapterRequest{})
+	require.EqualError(t, err, "ref is required")
+
+	err = handler.ValidateDeleteAdapterRequest(protodaemon.DeleteAdapterRequest{AdapterRef: "bad name"})
+	require.ErrorIs(t, err, directory.ErrNameInvalid)
+}
+
 func TestValidateCreateRoleRequest(t *testing.T) {
 	tests := []struct {
 		name    string

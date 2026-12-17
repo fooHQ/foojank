@@ -28,6 +28,7 @@ type Config struct {
 	Gateway          *gateway.Client
 	AgentDirectory   *directory.AgentDirectory
 	GatewayDirectory *directory.GatewayDirectory
+	AdapterDirectory *directory.AdapterDirectory
 	UserDirectory    *directory.UserDirectory
 	RoleDirectory    *directory.RoleDirectory
 	JobDirectory     *directory.JobDirectory
@@ -65,6 +66,11 @@ func (h *Handler) Match(msg message.Msg) (func(context.Context) message.Msg, boo
 		protodaemon.GetGatewaySubject():    adapter(h.GetGateway),
 		protodaemon.ListGatewaysSubject():  adapter(h.ListGateways),
 		protodaemon.DeleteGatewaySubject(): adapter(h.DeleteGateway),
+
+		protodaemon.CreateAdapterSubject(): adapter(h.CreateAdapter),
+		protodaemon.GetAdapterSubject():    adapter(h.GetAdapter),
+		protodaemon.ListAdaptersSubject():  adapter(h.ListAdapters),
+		protodaemon.DeleteAdapterSubject(): adapter(h.DeleteAdapter),
 
 		protodaemon.CreateRoleSubject(): adapter(h.CreateRole),
 		protodaemon.GetRoleSubject():    adapter(h.GetRole),
@@ -894,6 +900,160 @@ func (h *Handler) DeleteGateway(ctx context.Context, params map[string]string, r
 	}
 
 	return protodaemon.DeleteGatewayResponse{}
+}
+
+func (h *Handler) CreateAdapter(ctx context.Context, params map[string]string, req protodaemon.CreateAdapterRequest) protodaemon.CreateAdapterResponse {
+	err := ValidateCreateAdapterRequest(req)
+	if err != nil {
+		return protodaemon.CreateAdapterResponse{
+			Error: err,
+		}
+	}
+
+	name := req.Name
+	description := req.Description
+	gatewayRef := req.GatewayRef
+
+	gateway, err := h.conf.GatewayDirectory.Get(ctx, gatewayRef)
+	if err != nil {
+		if errors.Is(err, directory.ErrKeyNotFound) {
+			err = fmt.Errorf("%q not found", gatewayRef)
+		}
+		h.logger.ErrorContext(ctx, "Cannot get gateway: %v", err)
+		return protodaemon.CreateAdapterResponse{
+			Error: err,
+		}
+	}
+
+	adapter, err := h.conf.AdapterDirectory.Create(ctx, directory.AdapterDirectoryEntry{
+		ID:          nuid.Next(),
+		Name:        name,
+		Description: description,
+		GatewayID:   gateway.ID,
+		Config:      req.Config,
+		CreatedAt:   time.Now().UTC(),
+	})
+	if err != nil {
+		if errors.Is(err, directory.ErrKeyExists) {
+			err = fmt.Errorf("%q already exists", name)
+		}
+		h.logger.ErrorContext(ctx, "Cannot create adapter: %v", err)
+		return protodaemon.CreateAdapterResponse{
+			Error: err,
+		}
+	}
+
+	return protodaemon.CreateAdapterResponse{
+		ID: adapter.ID,
+	}
+}
+
+func (h *Handler) GetAdapter(ctx context.Context, params map[string]string, req protodaemon.GetAdapterRequest) protodaemon.GetAdapterResponse {
+	err := ValidateGetAdapterRequest(req)
+	if err != nil {
+		return protodaemon.GetAdapterResponse{
+			Error: err,
+		}
+	}
+
+	adapterRef := req.AdapterRef
+
+	adapter, err := h.conf.AdapterDirectory.Get(ctx, adapterRef)
+	if err != nil {
+		if errors.Is(err, directory.ErrKeyNotFound) {
+			err = fmt.Errorf("%q not found", adapterRef)
+		}
+		return protodaemon.GetAdapterResponse{
+			Error: err,
+		}
+	}
+
+	var gatewayName string
+	gateway, err := h.conf.GatewayDirectory.Get(ctx, adapter.GatewayID)
+	if err != nil {
+		if !errors.Is(err, directory.ErrKeyNotFound) {
+			h.logger.ErrorContext(ctx, "Cannot get gateway: %v", err)
+		}
+	} else {
+		gatewayName = gateway.Name
+	}
+
+	return protodaemon.GetAdapterResponse{
+		Adapter: protodaemon.Adapter{
+			ID:          adapter.ID,
+			Name:        adapter.Name,
+			Description: adapter.Description,
+			GatewayID:   adapter.GatewayID,
+			GatewayName: gatewayName,
+			Config:      adapter.Config,
+			CreatedAt:   adapter.CreatedAt.Unix(),
+		},
+	}
+}
+
+func (h *Handler) ListAdapters(ctx context.Context, params map[string]string, req protodaemon.ListAdaptersRequest) protodaemon.ListAdaptersResponse {
+	entries, err := h.conf.AdapterDirectory.List(ctx)
+	if err != nil {
+		return protodaemon.ListAdaptersResponse{
+			Error: err,
+		}
+	}
+
+	gateways, err := h.conf.GatewayDirectory.List(ctx)
+	if err != nil {
+		h.logger.ErrorContext(ctx, "Cannot list gateways: %v", err)
+	}
+
+	names := make(map[string]string, len(gateways))
+	for _, gateway := range gateways {
+		names[gateway.ID] = gateway.Name
+	}
+
+	adapters := make([]protodaemon.Adapter, len(entries))
+	for i, entry := range entries {
+		adapters[i] = protodaemon.Adapter{
+			ID:          entry.ID,
+			Name:        entry.Name,
+			Description: entry.Description,
+			GatewayID:   entry.GatewayID,
+			GatewayName: names[entry.GatewayID],
+			Config:      entry.Config,
+			CreatedAt:   entry.CreatedAt.Unix(),
+		}
+	}
+
+	return protodaemon.ListAdaptersResponse{
+		Adapters: adapters,
+	}
+}
+
+func (h *Handler) DeleteAdapter(ctx context.Context, params map[string]string, req protodaemon.DeleteAdapterRequest) protodaemon.DeleteAdapterResponse {
+	err := ValidateDeleteAdapterRequest(req)
+	if err != nil {
+		return protodaemon.DeleteAdapterResponse{
+			Error: err,
+		}
+	}
+
+	adapter, err := h.conf.AdapterDirectory.Get(ctx, req.AdapterRef)
+	if err != nil {
+		if errors.Is(err, directory.ErrKeyNotFound) {
+			err = fmt.Errorf("%q not found", req.AdapterRef)
+		}
+		return protodaemon.DeleteAdapterResponse{
+			Error: err,
+		}
+	}
+
+	err = h.conf.AdapterDirectory.Delete(ctx, adapter)
+	if err != nil {
+		h.logger.ErrorContext(ctx, "Cannot delete adapter: %v", err)
+		return protodaemon.DeleteAdapterResponse{
+			Error: err,
+		}
+	}
+
+	return protodaemon.DeleteAdapterResponse{}
 }
 
 func (h *Handler) CreateJob(ctx context.Context, params map[string]string, req protodaemon.CreateJobRequest) protodaemon.CreateJobResponse {

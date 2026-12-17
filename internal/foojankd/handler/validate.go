@@ -95,6 +95,22 @@ func ValidateDeleteGatewayRequest(req protodaemon.DeleteGatewayRequest) error {
 	return validateRef(req.GatewayRef)
 }
 
+func ValidateCreateAdapterRequest(req protodaemon.CreateAdapterRequest) error {
+	err := validateName(req.Name)
+	if err != nil {
+		return err
+	}
+	return validateRef(req.GatewayRef)
+}
+
+func ValidateGetAdapterRequest(req protodaemon.GetAdapterRequest) error {
+	return validateRef(req.AdapterRef)
+}
+
+func ValidateDeleteAdapterRequest(req protodaemon.DeleteAdapterRequest) error {
+	return validateRef(req.AdapterRef)
+}
+
 func ValidateCreateRoleRequest(req protodaemon.CreateRoleRequest) error {
 	return validateName(req.Name)
 }
