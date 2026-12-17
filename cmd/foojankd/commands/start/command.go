@@ -101,6 +101,12 @@ func action(ctx context.Context, c *cli.Command) error {
 		return err
 	}
 
+	adapterDir, err := directory.OpenAdapterDirectory(ctx, srv)
+	if err != nil {
+		logger.ErrorContext(ctx, "Cannot open adapter directory: %v", err)
+		return err
+	}
+
 	userDir, err := directory.OpenUserDirectory(ctx, srv)
 	if err != nil {
 		logger.ErrorContext(ctx, "Cannot open user directory: %v", err)
@@ -127,6 +133,7 @@ func action(ctx context.Context, c *cli.Command) error {
 			Gateway:          gateway.New(srv),
 			AgentDirectory:   agentDir,
 			GatewayDirectory: gatewayDir,
+			AdapterDirectory: adapterDir,
 			UserDirectory:    userDir,
 			RoleDirectory:    roleDir,
 			JobDirectory:     jobDir,
