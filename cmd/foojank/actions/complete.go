@@ -32,6 +32,14 @@ func IsShellCompletion() bool {
 	return n > 0 && os.Args[n-1] == generateShellCompletionFlag
 }
 
+// CompleteAdapterName is a ShellComplete func for commands that take a single
+// adapter name. Flags are still completed after a positional argument.
+func CompleteAdapterName(ctx context.Context, c *cli.Command) {
+	ctx, cancel := completionContext(ctx)
+	defer cancel()
+	completeName(ctx, c, listAdapterNames)
+}
+
 // CompleteAgentName is a ShellComplete func for commands that take a single
 // agent name. Flags are still completed after a positional argument.
 func CompleteAgentName(ctx context.Context, c *cli.Command) {
@@ -342,6 +350,29 @@ func printFlagCompletions(c *cli.Command, lastArg string) {
 		}
 		_, _ = fmt.Fprintln(w, suggestion)
 	}
+}
+
+func listAdapterNames(ctx context.Context) ([]string, error) {
+	client, err := daemonClient(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	resp, err := client.ListAdapters(ctx, protodaemon.ListAdaptersRequest{})
+	if err != nil {
+		return nil, err
+	}
+
+	names := make([]string, 0, len(resp.Adapters))
+	for _, adapter := range resp.Adapters {
+		line := completionLine(adapter.Name, adapter.Description)
+		if line == "" {
+			continue
+		}
+		names = append(names, line)
+	}
+	sort.Strings(names)
+	return names, nil
 }
 
 func listAgentNames(ctx context.Context) ([]string, error) {
