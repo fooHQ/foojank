@@ -82,6 +82,14 @@ const (
 	tagListAuditResponse
 	tagHealthCheckRequest
 	tagHealthCheckResponse
+	tagCreateAdapterRequest
+	tagCreateAdapterResponse
+	tagGetAdapterRequest
+	tagGetAdapterResponse
+	tagListAdaptersRequest
+	tagListAdaptersResponse
+	tagDeleteAdapterRequest
+	tagDeleteAdapterResponse
 )
 
 // Marshal serializes the given message into a CBOR-encoded byte slice. It
@@ -335,6 +343,38 @@ func Marshal(message any) ([]byte, error) {
 		tag, payload = tagHealthCheckResponse, &v
 	case *HealthCheckResponse:
 		tag, payload = tagHealthCheckResponse, v
+	case CreateAdapterRequest:
+		tag, payload = tagCreateAdapterRequest, &v
+	case *CreateAdapterRequest:
+		tag, payload = tagCreateAdapterRequest, v
+	case CreateAdapterResponse:
+		tag, payload = tagCreateAdapterResponse, &v
+	case *CreateAdapterResponse:
+		tag, payload = tagCreateAdapterResponse, v
+	case GetAdapterRequest:
+		tag, payload = tagGetAdapterRequest, &v
+	case *GetAdapterRequest:
+		tag, payload = tagGetAdapterRequest, v
+	case GetAdapterResponse:
+		tag, payload = tagGetAdapterResponse, &v
+	case *GetAdapterResponse:
+		tag, payload = tagGetAdapterResponse, v
+	case ListAdaptersRequest:
+		tag, payload = tagListAdaptersRequest, &v
+	case *ListAdaptersRequest:
+		tag, payload = tagListAdaptersRequest, v
+	case ListAdaptersResponse:
+		tag, payload = tagListAdaptersResponse, &v
+	case *ListAdaptersResponse:
+		tag, payload = tagListAdaptersResponse, v
+	case DeleteAdapterRequest:
+		tag, payload = tagDeleteAdapterRequest, &v
+	case *DeleteAdapterRequest:
+		tag, payload = tagDeleteAdapterRequest, v
+	case DeleteAdapterResponse:
+		tag, payload = tagDeleteAdapterResponse, &v
+	case *DeleteAdapterResponse:
+		tag, payload = tagDeleteAdapterResponse, v
 	default:
 		return nil, ErrUnknownType
 	}
@@ -619,6 +659,38 @@ func Unmarshal(b []byte) (any, error) {
 		var m HealthCheckResponse
 		err = m.UnmarshalCbor(r)
 		payload = m
+	case tagCreateAdapterRequest:
+		var m CreateAdapterRequest
+		err = m.UnmarshalCbor(r)
+		payload = m
+	case tagCreateAdapterResponse:
+		var m CreateAdapterResponse
+		err = m.UnmarshalCbor(r)
+		payload = m
+	case tagGetAdapterRequest:
+		var m GetAdapterRequest
+		err = m.UnmarshalCbor(r)
+		payload = m
+	case tagGetAdapterResponse:
+		var m GetAdapterResponse
+		err = m.UnmarshalCbor(r)
+		payload = m
+	case tagListAdaptersRequest:
+		var m ListAdaptersRequest
+		err = m.UnmarshalCbor(r)
+		payload = m
+	case tagListAdaptersResponse:
+		var m ListAdaptersResponse
+		err = m.UnmarshalCbor(r)
+		payload = m
+	case tagDeleteAdapterRequest:
+		var m DeleteAdapterRequest
+		err = m.UnmarshalCbor(r)
+		payload = m
+	case tagDeleteAdapterResponse:
+		var m DeleteAdapterResponse
+		err = m.UnmarshalCbor(r)
+		payload = m
 	default:
 		return nil, ErrUnknownTag
 	}
@@ -776,6 +848,26 @@ func ListAuditSubject() string {
 // HealthCheckSubject returns the NATS subject for checking daemon health.
 func HealthCheckSubject() string {
 	return "FJ.DAEMON.RPC.HEALTH.CHECK"
+}
+
+// CreateAdapterSubject returns the NATS subject for creating an adapter.
+func CreateAdapterSubject() string {
+	return "FJ.DAEMON.RPC.ADAPTER.CREATE"
+}
+
+// GetAdapterSubject returns the NATS subject for retrieving an adapter.
+func GetAdapterSubject() string {
+	return "FJ.DAEMON.RPC.ADAPTER.GET"
+}
+
+// ListAdaptersSubject returns the NATS subject for listing adapters.
+func ListAdaptersSubject() string {
+	return "FJ.DAEMON.RPC.ADAPTER.LIST"
+}
+
+// DeleteAdapterSubject returns the NATS subject for deleting an adapter.
+func DeleteAdapterSubject() string {
+	return "FJ.DAEMON.RPC.ADAPTER.DELETE"
 }
 
 // ParseIssueJWTSubject extracts the user ID from an issue-JWT subject. It
