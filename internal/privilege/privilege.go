@@ -25,6 +25,11 @@ var parsers = map[string]parser{
 	userUpdateName: parseUserUpdate,
 	userDeleteName: parseUserDelete,
 
+	adapterCreateName: parseAdapterCreate,
+	adapterGetName:    parseAdapterGet,
+	adapterListName:   parseAdapterList,
+	adapterDeleteName: parseAdapterDelete,
+
 	agentCreateName: parseAgentCreate,
 	agentGetName:    parseAgentGet,
 	agentListName:   parseAgentList,
