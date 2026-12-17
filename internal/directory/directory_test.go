@@ -111,6 +111,60 @@ func TestDirectoryCreateGetDelete(t *testing.T) {
 	require.ErrorIs(t, err, ErrNameInvalid)
 }
 
+func TestAdapterDirectoryCreateGetDelete(t *testing.T) {
+	js := newJetStream(t)
+	ctx := context.Background()
+
+	dir, err := OpenAdapterDirectory(ctx, js)
+	require.NoError(t, err)
+
+	createdAt := time.Now().UTC().Truncate(time.Second)
+	entry, err := dir.Create(ctx, AdapterDirectoryEntry{
+		ID:          "adapter1",
+		Name:        "alpha",
+		Description: "regional adapter",
+		GatewayIDs:  []string{"gw1", "gw2"},
+		Config: map[string]any{
+			"endpoint": "https://example.test",
+			"retries":  float64(3),
+		},
+		CreatedAt: createdAt,
+	})
+	require.NoError(t, err)
+	require.NotZero(t, entry.Revision)
+
+	got, err := dir.Get(ctx, "adapter1")
+	require.NoError(t, err)
+	require.Equal(t, "adapter1", got.ID)
+	require.Equal(t, "alpha", got.Name)
+	require.Equal(t, "regional adapter", got.Description)
+	require.Equal(t, []string{"gw1", "gw2"}, got.GatewayIDs)
+	require.Equal(t, "https://example.test", got.Config["endpoint"])
+	require.Equal(t, float64(3), got.Config["retries"])
+	require.True(t, createdAt.Equal(got.CreatedAt))
+	require.Equal(t, entry.Revision, got.Revision)
+
+	got, err = dir.Get(ctx, "alpha")
+	require.NoError(t, err)
+	require.Equal(t, "adapter1", got.ID)
+
+	listed, err := dir.List(ctx)
+	require.NoError(t, err)
+	require.Len(t, listed, 1)
+	require.Equal(t, "adapter1", listed[0].ID)
+
+	got.Description = "updated"
+	updated, err := dir.Update(ctx, got)
+	require.NoError(t, err)
+	require.NotEqual(t, got.Revision, updated.Revision)
+
+	err = dir.Delete(ctx, updated)
+	require.NoError(t, err)
+
+	_, err = dir.Get(ctx, "adapter1")
+	require.ErrorIs(t, err, ErrKeyNotFound)
+}
+
 func TestValidateKey(t *testing.T) {
 	tests := []struct {
 		name    string

@@ -10,6 +10,7 @@ import (
 const idKeyPrefix = "id."
 
 const (
+	adapterDirectoryName   = "adapters"
 	agentDirectoryName     = "agents"
 	agentHostDirectoryName = "agent-hosts"
 	gatewayDirectoryName   = "gateways"
