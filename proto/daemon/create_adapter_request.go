@@ -8,32 +8,27 @@ import (
 )
 
 // CreateAdapterRequest is a request to create an adapter.
-// GatewayRefs identifies the gateways the adapter is associated with.
+// GatewayRef identifies the gateway the adapter is associated with.
 type CreateAdapterRequest struct {
 	Name        string
 	Description string
-	GatewayRefs []string
+	GatewayRef  string
 	Config      map[string]any
 }
 
 // MarshalCbor encodes the request as a CBOR array:
-// [name, description, gatewayRefs, config].
+// [name, description, gatewayRef, config].
 func (m *CreateAdapterRequest) MarshalCbor(w io.Writer) error {
 	err := cboring.WriteArrayLength(4, w)
 	if err != nil {
 		return err
 	}
 
-	for _, s := range []string{m.Name, m.Description} {
+	for _, s := range []string{m.Name, m.Description, m.GatewayRef} {
 		err := cboring.WriteTextString(s, w)
 		if err != nil {
 			return err
 		}
-	}
-
-	err = writeStringSlice(m.GatewayRefs, w)
-	if err != nil {
-		return err
 	}
 
 	return writeAnyMap(m.Config, w)
@@ -49,7 +44,7 @@ func (m *CreateAdapterRequest) UnmarshalCbor(r io.Reader) error {
 		return errors.New("invalid message array length")
 	}
 
-	for _, f := range []*string{&m.Name, &m.Description} {
+	for _, f := range []*string{&m.Name, &m.Description, &m.GatewayRef} {
 		s, err := cboring.ReadTextString(r)
 		if err != nil {
 			return err
@@ -57,16 +52,10 @@ func (m *CreateAdapterRequest) UnmarshalCbor(r io.Reader) error {
 		*f = s
 	}
 
-	gatewayRefs, err := readStringSlice(r)
-	if err != nil {
-		return err
-	}
-
 	config, err := readAnyMap(r)
 	if err != nil {
 		return err
 	}
-	m.GatewayRefs = gatewayRefs
 	m.Config = config
 
 	return nil
