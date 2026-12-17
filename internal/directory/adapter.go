@@ -98,7 +98,7 @@ type AdapterDirectoryEntry struct {
 	ID          string         `json:"id"`
 	Name        string         `json:"name"`
 	Description string         `json:"description"`
-	GatewayIDs  []string       `json:"gateway_ids"`
+	GatewayID   string         `json:"gateway_id"`
 	Config      map[string]any `json:"config"`
 	CreatedAt   time.Time      `json:"created_at"`
 	Revision    uint64         `json:"-"`
