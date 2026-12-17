@@ -5,6 +5,7 @@ import (
 
 	"github.com/foohq/foojank"
 	"github.com/foohq/foojank/cmd/foojank/actions"
+	"github.com/foohq/foojank/cmd/foojank/commands/adapter"
 	"github.com/foohq/foojank/cmd/foojank/commands/agent"
 	"github.com/foohq/foojank/cmd/foojank/commands/command"
 	"github.com/foohq/foojank/cmd/foojank/commands/config"
@@ -30,6 +31,7 @@ func NewCommand() *cli.Command {
 			},
 		},
 		Commands: []*cli.Command{
+			adapter.NewCommand(),
 			agent.NewCommand(),
 			command.NewCommand(),
 			config.NewCommand(),
