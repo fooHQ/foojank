@@ -255,6 +255,78 @@ func (c *Client) DeleteGateway(ctx context.Context, req protodaemon.DeleteGatewa
 	return v, nil
 }
 
+func (c *Client) CreateAdapter(ctx context.Context, req protodaemon.CreateAdapterRequest) (protodaemon.CreateAdapterResponse, error) {
+	data, err := c.request(ctx, protodaemon.CreateAdapterSubject(), req)
+	if err != nil {
+		return protodaemon.CreateAdapterResponse{}, err
+	}
+
+	v, ok := data.(protodaemon.CreateAdapterResponse)
+	if !ok {
+		return protodaemon.CreateAdapterResponse{}, fmt.Errorf("invalid response: %T", data)
+	}
+
+	if v.Error != nil {
+		return protodaemon.CreateAdapterResponse{}, v.Error
+	}
+
+	return v, nil
+}
+
+func (c *Client) GetAdapter(ctx context.Context, req protodaemon.GetAdapterRequest) (protodaemon.GetAdapterResponse, error) {
+	data, err := c.request(ctx, protodaemon.GetAdapterSubject(), req)
+	if err != nil {
+		return protodaemon.GetAdapterResponse{}, err
+	}
+
+	v, ok := data.(protodaemon.GetAdapterResponse)
+	if !ok {
+		return protodaemon.GetAdapterResponse{}, fmt.Errorf("invalid response: %T", data)
+	}
+
+	if v.Error != nil {
+		return protodaemon.GetAdapterResponse{}, v.Error
+	}
+
+	return v, nil
+}
+
+func (c *Client) ListAdapters(ctx context.Context, req protodaemon.ListAdaptersRequest) (protodaemon.ListAdaptersResponse, error) {
+	data, err := c.request(ctx, protodaemon.ListAdaptersSubject(), req)
+	if err != nil {
+		return protodaemon.ListAdaptersResponse{}, err
+	}
+
+	v, ok := data.(protodaemon.ListAdaptersResponse)
+	if !ok {
+		return protodaemon.ListAdaptersResponse{}, fmt.Errorf("invalid response: %T", data)
+	}
+
+	if v.Error != nil {
+		return protodaemon.ListAdaptersResponse{}, v.Error
+	}
+
+	return v, nil
+}
+
+func (c *Client) DeleteAdapter(ctx context.Context, req protodaemon.DeleteAdapterRequest) (protodaemon.DeleteAdapterResponse, error) {
+	data, err := c.request(ctx, protodaemon.DeleteAdapterSubject(), req)
+	if err != nil {
+		return protodaemon.DeleteAdapterResponse{}, err
+	}
+
+	v, ok := data.(protodaemon.DeleteAdapterResponse)
+	if !ok {
+		return protodaemon.DeleteAdapterResponse{}, fmt.Errorf("invalid response: %T", data)
+	}
+
+	if v.Error != nil {
+		return protodaemon.DeleteAdapterResponse{}, v.Error
+	}
+
+	return v, nil
+}
+
 func (c *Client) CreateRole(ctx context.Context, req protodaemon.CreateRoleRequest) (protodaemon.CreateRoleResponse, error) {
 	data, err := c.request(ctx, protodaemon.CreateRoleSubject(), req)
 	if err != nil {
