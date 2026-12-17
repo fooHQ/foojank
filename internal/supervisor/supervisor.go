@@ -11,9 +11,9 @@ import (
 	"github.com/hashicorp/go-plugin"
 )
 
+// TODO: consider moving Name, Started, Stopped, Event in PluginContext configuration
 type Plugin struct {
 	Name         string
-	Args         []string
 	Config       plugin.ClientConfig
 	Started      func(context.Context, any) error
 	Stopped      func(context.Context, any, error) error
@@ -26,7 +26,7 @@ type Event struct {
 	Data any
 }
 
-type Supervisor struct {
+type PluginContext struct {
 	doneCh  chan struct{}
 	eventCh chan Event
 	err     error
@@ -34,9 +34,9 @@ type Supervisor struct {
 	cancel  context.CancelFunc
 }
 
-func Run(ctx context.Context, p Plugin) *Supervisor {
+func Run(ctx context.Context, p Plugin) *PluginContext {
 	ctx, cancel := context.WithCancel(ctx)
-	s := &Supervisor{
+	s := &PluginContext{
 		doneCh:  make(chan struct{}),
 		eventCh: make(chan Event, 5),
 		cancel:  cancel,
@@ -51,7 +51,7 @@ func Run(ctx context.Context, p Plugin) *Supervisor {
 	return s
 }
 
-func (s *Supervisor) Emit(ctx context.Context, event Event) error {
+func (s *PluginContext) Emit(ctx context.Context, event Event) error {
 	select {
 	case s.eventCh <- event:
 		return nil
@@ -62,20 +62,20 @@ func (s *Supervisor) Emit(ctx context.Context, event Event) error {
 	}
 }
 
-func (s *Supervisor) Close() error {
+func (s *PluginContext) Close() error {
 	s.cancel()
 	<-s.doneCh
 	return nil
 }
 
-func (s *Supervisor) Error() error {
+func (s *PluginContext) Error() error {
 	s.mx.RLock()
 	err := s.err
 	s.mx.RUnlock()
 	return err
 }
 
-func (s *Supervisor) supervise(ctx context.Context, p Plugin) error {
+func (s *PluginContext) supervise(ctx context.Context, p Plugin) error {
 	delay := p.RestartDelay
 	if delay <= 0 {
 		delay = 1 * time.Second
@@ -96,7 +96,7 @@ func (s *Supervisor) supervise(ctx context.Context, p Plugin) error {
 	}
 }
 
-func (s *Supervisor) run(ctx context.Context, p Plugin) error {
+func (s *PluginContext) run(ctx context.Context, p Plugin) error {
 	clientConf := p.Config
 	clientConf.Cmd = cloneCmd(clientConf.Cmd)
 

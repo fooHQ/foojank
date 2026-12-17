@@ -16,7 +16,7 @@ import (
 type Config struct {
 	Gateway    *gateway.Client
 	AgentInbox *queue.Queue
-	Units      []supervisor.Unit
+	Plugins    []supervisor.Plugin
 }
 
 type Handler struct {
@@ -32,13 +32,10 @@ func New(logger *log.Logger, conf Config) *Handler {
 }
 
 func (h *Handler) Init() error {
-	for _, unit := range h.conf.Units {
-		supervisor.Run(context.Background(), supervisor.Config{
-			Unit:    unit,
-			Started: nil,
-			Stopped: nil,
-		})
+	for _, plug := range h.conf.Plugins {
+		supervisor.Run(context.Background(), plug)
 	}
+	return nil
 }
 
 func (h *Handler) Match(msg message.Msg) (func(context.Context) message.Msg, bool) {

@@ -4,13 +4,16 @@ import (
 	"context"
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"time"
 
+	"github.com/hashicorp/go-plugin"
 	"github.com/nutsdb/nutsdb"
 	"github.com/urfave/cli/v3"
 
 	"github.com/foohq/foojank"
+	"github.com/foohq/foojank/adapter"
 	"github.com/foohq/foojank/clients/gateway"
 	"github.com/foohq/foojank/internal/foojankgw"
 	"github.com/foohq/foojank/internal/queue"
@@ -94,24 +97,6 @@ func before(ctx context.Context, c *cli.Command) (context.Context, error) {
 	return ctx, nil
 }
 
-type unit struct {
-	path         string
-	args         []string
-	restartDelay time.Duration
-}
-
-func (a *unit) Path() string {
-	return a.path
-}
-
-func (a *unit) Args() []string {
-	return a.args
-}
-
-func (a *unit) RestartDelay() time.Duration {
-	return a.restartDelay
-}
-
 func action(ctx context.Context, c *cli.Command) error {
 	conf := actions.GetConfigFromContext(ctx)
 	logger := actions.GetLoggerFromContext(ctx)
@@ -136,16 +121,66 @@ func action(ctx context.Context, c *cli.Command) error {
 		return err
 	}
 
-	var units []supervisor.Unit
+	var plugins []*supervisor.PluginContext
 	// TODO: remove hardcoded slice
 	for _, name := range []string{"foojank-http-adapter"} {
-		// TODO: configure adapter!
-		units = append(units, &unit{
-			path:         filepath.Join(adaptersDir, name),
-			args:         []string{},
-			restartDelay: 4 * time.Second,
+		plug := supervisor.Run(ctx, supervisor.Plugin{
+			Name: name,
+			Config: plugin.ClientConfig{
+				HandshakeConfig: adapter.HandshakeConfig,
+				Plugins:         plugin.PluginSet{},
+				Cmd:             exec.Command(filepath.Join(adaptersDir, name)),
+				SyncStdout:      os.Stdout,
+				SyncStderr:      os.Stderr,
+				Logger:          nil, // TODO
+			},
+			Started: func(ctx context.Context, v any) error {
+				a, ok := v.(adapter.Adapter)
+				if !ok {
+					return errors.New("invalid value: requires adapter")
+				}
+
+				err := a.Setup()
+				if err != nil {
+					return err
+				}
+
+				err = a.AttachGateway(gateway{
+					queue: agentInbox,
+				})
+				if err != nil {
+					return err
+				}
+
+				return nil
+			},
+			Stopped: func(ctx context.Context, v any, err error) error {
+				if err != nil {
+					return err
+				}
+
+				a, ok := v.(adapter.Adapter)
+				if !ok {
+					return errors.New("invalid value: requires adapter")
+				}
+
+				err = a.Shutdown()
+				if err != nil {
+					return err
+				}
+
+				return nil
+			},
+			Events:       nil,             // TODO
+			RestartDelay: 5 * time.Second, // TODO: configurable
 		})
+		plugins = append(plugins, plug)
 	}
+	defer func() {
+		for i := range plugins {
+			_ = plugins[i].Close()
+		}
+	}()
 
 	gatewayID := srv.UserID()
 
