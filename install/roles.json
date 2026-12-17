@@ -8,6 +8,10 @@
       "USER.LIST",
       "USER.UPDATE",
       "USER.DELETE",
+      "ADAPTER.CREATE",
+      "ADAPTER.GET",
+      "ADAPTER.LIST",
+      "ADAPTER.DELETE",
       "AGENT.CREATE",
       "AGENT.GET",
       "AGENT.LIST",
@@ -33,10 +37,14 @@
   },
   {
     "name": "team_lead",
-    "description": "Manages agents, gateways, and jobs, and views users, roles, and the audit log. Assign to whoever leads an engagement and is accountable for its agents, infrastructure, jobs, and team activity.",
+    "description": "Manages agents, adapters, gateways, and jobs, and views users, roles, and the audit log. Assign to whoever leads an engagement and is accountable for its agents, infrastructure, jobs, and team activity.",
     "privileges": [
       "USER.GET",
       "USER.LIST",
+      "ADAPTER.CREATE",
+      "ADAPTER.GET",
+      "ADAPTER.LIST",
+      "ADAPTER.DELETE",
       "AGENT.CREATE",
       "AGENT.GET",
       "AGENT.LIST",
@@ -60,8 +68,10 @@
   },
   {
     "name": "operator",
-    "description": "Deploys and operates agents, runs and cancels jobs, reads job output, and views gateways. Assign to the people actively running the engagement by deploying agents and executing jobs; the default role for most of the team.",
+    "description": "Deploys and operates agents, runs and cancels jobs, reads job output, and views adapters and gateways. Assign to the people actively running the engagement by deploying agents and executing jobs; the default role for most of the team.",
     "privileges": [
+      "ADAPTER.GET",
+      "ADAPTER.LIST",
       "AGENT.CREATE",
       "AGENT.GET",
       "AGENT.LIST",
@@ -78,8 +88,10 @@
   },
   {
     "name": "analyst",
-    "description": "Views agents, gateways, jobs, and job output. Assign to people who follow and report on an engagement without executing anything, such as reporting staff, trainees, or blue-team observers.",
+    "description": "Views agents, adapters, gateways, jobs, and job output. Assign to people who follow and report on an engagement without executing anything, such as reporting staff, trainees, or blue-team observers.",
     "privileges": [
+      "ADAPTER.GET",
+      "ADAPTER.LIST",
       "AGENT.GET",
       "AGENT.LIST",
       "GATEWAY.GET",
@@ -97,6 +109,8 @@
     "privileges": [
       "USER.GET",
       "USER.LIST",
+      "ADAPTER.GET",
+      "ADAPTER.LIST",
       "AGENT.GET",
       "AGENT.LIST",
       "GATEWAY.GET",
