@@ -123,7 +123,7 @@ func TestAdapterDirectoryCreateGetDelete(t *testing.T) {
 		ID:          "adapter1",
 		Name:        "alpha",
 		Description: "regional adapter",
-		GatewayIDs:  []string{"gw1", "gw2"},
+		GatewayID:   "gw1",
 		Config: map[string]any{
 			"endpoint": "https://example.test",
 			"retries":  float64(3),
@@ -138,7 +138,7 @@ func TestAdapterDirectoryCreateGetDelete(t *testing.T) {
 	require.Equal(t, "adapter1", got.ID)
 	require.Equal(t, "alpha", got.Name)
 	require.Equal(t, "regional adapter", got.Description)
-	require.Equal(t, []string{"gw1", "gw2"}, got.GatewayIDs)
+	require.Equal(t, "gw1", got.GatewayID)
 	require.Equal(t, "https://example.test", got.Config["endpoint"])
 	require.Equal(t, float64(3), got.Config["retries"])
 	require.True(t, createdAt.Equal(got.CreatedAt))
