@@ -8,7 +8,7 @@ Built on top of [NATS](https://nats.io), Foojank is extensible, observable, and 
 ## Features
 
 * Command-line client interface that can be integrated in scripts and AI agents.
-* Built-in data storage for payload distribution and data exfiltration.
+* Built-in volumes for payload distribution and data exfiltration.
 * Multi-user support with configurable roles and privileges.
 * Extensibility – support for custom protocols and third-party agents via Adapters.
 * Observability – visibility into operator and agent activity and C2 messaging.
