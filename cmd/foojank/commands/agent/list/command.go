@@ -103,9 +103,9 @@ func action(ctx context.Context, _ *cli.Command) error {
 	})
 
 	for _, agent := range agents {
-		gatewayName := agent.GatewayName
+		gatewayName := agent.Gateway.Name
 		if gatewayName == "" {
-			gatewayName = agent.GatewayID
+			gatewayName = agent.Gateway.ID
 		}
 		table.AddRow([]formatter.Cell{
 			formatter.NewStringCell(agent.Name),

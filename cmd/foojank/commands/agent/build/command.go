@@ -124,7 +124,7 @@ func action(ctx context.Context, c *cli.Command) (err error) {
 		builder.Target:    outputPath,
 		builder.AgentID:   agent.ID,
 		builder.AgentName: agent.Name,
-		builder.GatewayID: agent.GatewayID,
+		builder.GatewayID: agent.Gateway.ID,
 		builder.UserJWT:   agent.JWT,
 		builder.UserKey:   agent.Key,
 	})
