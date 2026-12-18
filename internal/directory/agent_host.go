@@ -28,7 +28,7 @@ func (d *AgentHostDirectory) Create(ctx context.Context, entry AgentHostDirector
 		return AgentHostDirectoryEntry{}, err
 	}
 
-	rev, err := d.Directory.Create(ctx, entry.AgentID, b)
+	rev, err := d.Directory.Create(ctx, entry.Agent.ID, b)
 	if err != nil {
 		return AgentHostDirectoryEntry{}, err
 	}
@@ -43,7 +43,7 @@ func (d *AgentHostDirectory) Update(ctx context.Context, entry AgentHostDirector
 		return AgentHostDirectoryEntry{}, err
 	}
 
-	rev, err := d.Directory.Update(ctx, entry.AgentID, b, entry.Revision)
+	rev, err := d.Directory.Update(ctx, entry.Agent.ID, b, entry.Revision)
 	if err != nil {
 		return AgentHostDirectoryEntry{}, err
 	}
@@ -91,11 +91,11 @@ func (d *AgentHostDirectory) List(ctx context.Context) ([]AgentHostDirectoryEntr
 }
 
 func (d *AgentHostDirectory) Delete(ctx context.Context, agent AgentHostDirectoryEntry) error {
-	return d.Directory.Delete(ctx, agent.AgentID)
+	return d.Directory.Delete(ctx, agent.Agent.ID)
 }
 
 type AgentHostDirectoryEntry struct {
-	AgentID    string    `json:"agent_id"`
+	Agent      EntryRef  `json:"agent"`
 	Username   string    `json:"username"`
 	Hostname   string    `json:"hostname"`
 	System     string    `json:"system"`
