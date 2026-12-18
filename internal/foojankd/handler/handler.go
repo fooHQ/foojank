@@ -519,7 +519,10 @@ func (h *Handler) CreateAgent(ctx context.Context, params map[string]string, req
 		ID:          agentID,
 		Name:        agentName,
 		Description: agentDesc,
-		GatewayID:   gateway.ID,
+		Gateway: directory.EntryRef{
+			ID:   gateway.ID,
+			Name: gateway.Name,
+		},
 		Config: directory.AgentBuildConfig{
 			OS:      req.OS,
 			Arch:    req.Arch,
@@ -601,30 +604,22 @@ func (h *Handler) GetAgent(ctx context.Context, params map[string]string, req pr
 		}
 	}
 
-	var gatewayName string
-	gateway, err := h.conf.GatewayDirectory.Get(ctx, agent.GatewayID)
-	if err != nil {
-		if !errors.Is(err, directory.ErrKeyNotFound) {
-			h.logger.ErrorContext(ctx, "Cannot get gateway: %v", err)
-		}
-	} else {
-		gatewayName = gateway.Name
-	}
-
 	return protodaemon.GetAgentResponse{
 		Agent: protodaemon.Agent{
 			ID:          agent.ID,
 			Name:        agent.Name,
 			Description: agent.Description,
-			GatewayID:   agent.GatewayID,
-			GatewayName: gatewayName,
-			OS:          agent.Config.OS,
-			Arch:        agent.Config.Arch,
-			JWT:         agent.Config.UserJWT,
-			Key:         agent.Config.UserKey,
-			Extra:       agent.Config.Extra,
-			Commands:    copyDirectoryCommands(agent.Commands),
-			CreatedAt:   agent.CreatedAt.Unix(),
+			Gateway: protodaemon.Ref{
+				ID:   agent.Gateway.ID,
+				Name: agent.Gateway.Name,
+			},
+			OS:        agent.Config.OS,
+			Arch:      agent.Config.Arch,
+			JWT:       agent.Config.UserJWT,
+			Key:       agent.Config.UserKey,
+			Extra:     agent.Config.Extra,
+			Commands:  copyDirectoryCommands(agent.Commands),
+			CreatedAt: agent.CreatedAt.Unix(),
 		},
 	}
 }
@@ -637,27 +632,19 @@ func (h *Handler) ListAgents(ctx context.Context, params map[string]string, req 
 		}
 	}
 
-	gateways, err := h.conf.GatewayDirectory.List(ctx)
-	if err != nil {
-		h.logger.ErrorContext(ctx, "Cannot list gateways: %v", err)
-	}
-
-	names := make(map[string]string, len(gateways))
-	for _, gateway := range gateways {
-		names[gateway.ID] = gateway.Name
-	}
-
 	agents := make([]protodaemon.Agent, len(entries))
 	for i, entry := range entries {
 		agents[i] = protodaemon.Agent{
 			ID:          entry.ID,
 			Name:        entry.Name,
 			Description: entry.Description,
-			GatewayID:   entry.GatewayID,
-			GatewayName: names[entry.GatewayID],
-			OS:          entry.Config.OS,
-			Arch:        entry.Config.Arch,
-			CreatedAt:   entry.CreatedAt.Unix(),
+			Gateway: protodaemon.Ref{
+				ID:   entry.Gateway.ID,
+				Name: entry.Gateway.Name,
+			},
+			OS:        entry.Config.OS,
+			Arch:      entry.Config.Arch,
+			CreatedAt: entry.CreatedAt.Unix(),
 		}
 	}
 
@@ -684,7 +671,7 @@ func (h *Handler) DeleteAgent(ctx context.Context, params map[string]string, req
 		}
 	}
 
-	_, err = h.conf.Gateway.UnregisterAgent(ctx, agent.GatewayID, protogw.UnregisterAgentRequest{
+	_, err = h.conf.Gateway.UnregisterAgent(ctx, agent.Gateway.ID, protogw.UnregisterAgentRequest{
 		AgentID: agent.ID,
 	})
 	if err != nil {
@@ -929,9 +916,12 @@ func (h *Handler) CreateAdapter(ctx context.Context, params map[string]string, r
 		ID:          nuid.Next(),
 		Name:        name,
 		Description: description,
-		GatewayID:   gateway.ID,
-		Config:      req.Config,
-		CreatedAt:   time.Now().UTC(),
+		Gateway: directory.EntryRef{
+			ID:   gateway.ID,
+			Name: gateway.Name,
+		},
+		Config:    req.Config,
+		CreatedAt: time.Now().UTC(),
 	})
 	if err != nil {
 		if errors.Is(err, directory.ErrKeyExists) {
@@ -1003,25 +993,17 @@ func (h *Handler) GetAdapter(ctx context.Context, params map[string]string, req 
 		}
 	}
 
-	var gatewayName string
-	gateway, err := h.conf.GatewayDirectory.Get(ctx, adapter.GatewayID)
-	if err != nil {
-		if !errors.Is(err, directory.ErrKeyNotFound) {
-			h.logger.ErrorContext(ctx, "Cannot get gateway: %v", err)
-		}
-	} else {
-		gatewayName = gateway.Name
-	}
-
 	return protodaemon.GetAdapterResponse{
 		Adapter: protodaemon.Adapter{
 			ID:          adapter.ID,
 			Name:        adapter.Name,
 			Description: adapter.Description,
-			GatewayID:   adapter.GatewayID,
-			GatewayName: gatewayName,
-			Config:      adapter.Config,
-			CreatedAt:   adapter.CreatedAt.Unix(),
+			Gateway: protodaemon.Ref{
+				ID:   adapter.Gateway.ID,
+				Name: adapter.Gateway.Name,
+			},
+			Config:    adapter.Config,
+			CreatedAt: adapter.CreatedAt.Unix(),
 		},
 	}
 }
@@ -1034,26 +1016,18 @@ func (h *Handler) ListAdapters(ctx context.Context, params map[string]string, re
 		}
 	}
 
-	gateways, err := h.conf.GatewayDirectory.List(ctx)
-	if err != nil {
-		h.logger.ErrorContext(ctx, "Cannot list gateways: %v", err)
-	}
-
-	names := make(map[string]string, len(gateways))
-	for _, gateway := range gateways {
-		names[gateway.ID] = gateway.Name
-	}
-
 	adapters := make([]protodaemon.Adapter, len(entries))
 	for i, entry := range entries {
 		adapters[i] = protodaemon.Adapter{
 			ID:          entry.ID,
 			Name:        entry.Name,
 			Description: entry.Description,
-			GatewayID:   entry.GatewayID,
-			GatewayName: names[entry.GatewayID],
-			Config:      entry.Config,
-			CreatedAt:   entry.CreatedAt.Unix(),
+			Gateway: protodaemon.Ref{
+				ID:   entry.Gateway.ID,
+				Name: entry.Gateway.Name,
+			},
+			Config:    entry.Config,
+			CreatedAt: entry.CreatedAt.Unix(),
 		}
 	}
 
@@ -1080,7 +1054,7 @@ func (h *Handler) DeleteAdapter(ctx context.Context, params map[string]string, r
 		}
 	}
 
-	_, err = h.conf.Gateway.UnregisterAdapter(ctx, adapter.GatewayID, protogw.UnregisterAdapterRequest{
+	_, err = h.conf.Gateway.UnregisterAdapter(ctx, adapter.Gateway.ID, protogw.UnregisterAdapterRequest{
 		AdapterID: adapter.ID,
 	})
 	if err != nil {
@@ -1126,10 +1100,13 @@ func (h *Handler) CreateJob(ctx context.Context, params map[string]string, req p
 	}
 
 	job, err := h.conf.JobDirectory.Create(ctx, directory.JobDirectoryEntry{
-		ID:        nuid.Next(),
-		AgentID:   agent.ID,
-		WorkerID:  "", // Intentionally empty.
-		GatewayID: agent.GatewayID,
+		ID: nuid.Next(),
+		Agent: directory.EntryRef{
+			ID:   agent.ID,
+			Name: agent.Name,
+		},
+		WorkerID: "", // Intentionally empty.
+		Gateway:  agent.Gateway,
 		Config: directory.JobConfig{
 			Command: req.Command,
 			Args:    req.Args,
@@ -1158,7 +1135,7 @@ func (h *Handler) CreateJob(ctx context.Context, params map[string]string, req p
 		cancel()
 	}()
 
-	resp, err := h.conf.Gateway.CreateJob(ctx, agent.GatewayID, protogw.CreateJobRequest{
+	resp, err := h.conf.Gateway.CreateJob(ctx, agent.Gateway.ID, protogw.CreateJobRequest{
 		AgentID: agent.ID,
 		Command: cmd,
 		Args:    cmdArgs,
@@ -1203,37 +1180,21 @@ func (h *Handler) GetJob(ctx context.Context, params map[string]string, req prot
 		}
 	}
 
-	var gatewayName string
-	gateway, err := h.conf.GatewayDirectory.Get(ctx, job.GatewayID)
-	if err != nil {
-		if !errors.Is(err, directory.ErrKeyNotFound) {
-			h.logger.ErrorContext(ctx, "Cannot get gateway: %v", err)
-		}
-	} else {
-		gatewayName = gateway.Name
-	}
-
-	var agentName string
-	agent, err := h.conf.AgentDirectory.Get(ctx, job.AgentID)
-	if err != nil {
-		if !errors.Is(err, directory.ErrKeyNotFound) {
-			h.logger.ErrorContext(ctx, "Cannot get agent: %v", err)
-		}
-	} else {
-		agentName = agent.Name
-	}
-
 	return protodaemon.GetJobResponse{
 		Job: protodaemon.Job{
-			ID:          job.ID,
-			GatewayID:   job.GatewayID,
-			GatewayName: gatewayName,
-			AgentID:     job.AgentID,
-			AgentName:   agentName,
-			WorkerID:    job.WorkerID,
-			Command:     job.Config.Command,
-			Args:        job.Config.Args,
-			Env:         job.Config.Env,
+			ID: job.ID,
+			Gateway: protodaemon.Ref{
+				ID:   job.Gateway.ID,
+				Name: job.Gateway.Name,
+			},
+			Agent: protodaemon.Ref{
+				ID:   job.Agent.ID,
+				Name: job.Agent.Name,
+			},
+			WorkerID: job.WorkerID,
+			Command:  job.Config.Command,
+			Args:     job.Config.Args,
+			Env:      job.Config.Env,
 			Status: protodaemon.JobStatus{
 				Status:    job.State.Status,
 				Error:     job.State.Error,
@@ -1264,23 +1225,16 @@ func (h *Handler) ListJobs(ctx context.Context, params map[string]string, req pr
 		}
 	}
 
-	agents, err := h.conf.AgentDirectory.List(ctx)
-	if err != nil {
-		h.logger.ErrorContext(ctx, "Cannot list agents: %v", err)
-	}
-	agentNames := make(map[string]string, len(agents))
-	for _, agent := range agents {
-		agentNames[agent.ID] = agent.Name
-	}
-
 	jobs := make([]protodaemon.Job, len(entries))
 	for i := range entries {
 		jobs[i] = protodaemon.Job{
-			ID:        entries[i].ID,
-			AgentID:   entries[i].AgentID,
-			AgentName: agentNames[entries[i].AgentID],
-			Command:   entries[i].Config.Command,
-			Args:      entries[i].Config.Args,
+			ID: entries[i].ID,
+			Agent: protodaemon.Ref{
+				ID:   entries[i].Agent.ID,
+				Name: entries[i].Agent.Name,
+			},
+			Command: entries[i].Config.Command,
+			Args:    entries[i].Config.Args,
 			Status: protodaemon.JobStatus{
 				Status:    entries[i].State.Status,
 				UpdatedAt: entries[i].State.UpdatedAt.Unix(),
@@ -1340,8 +1294,8 @@ func (h *Handler) CancelJob(ctx context.Context, params map[string]string, req p
 		}
 	}
 
-	_, err = h.conf.Gateway.CancelJob(ctx, job.GatewayID, protogw.CancelJobRequest{
-		AgentID: job.AgentID,
+	_, err = h.conf.Gateway.CancelJob(ctx, job.Gateway.ID, protogw.CancelJobRequest{
+		AgentID: job.Agent.ID,
 		JobID:   job.ID,
 	})
 	if err != nil {
@@ -1372,8 +1326,8 @@ func (h *Handler) GetJobOutput(ctx context.Context, params map[string]string, re
 		}
 	}
 
-	resp, err := h.conf.Gateway.ReadJobOutput(ctx, job.GatewayID, protogw.JobOutputRequest{
-		AgentID: job.AgentID,
+	resp, err := h.conf.Gateway.ReadJobOutput(ctx, job.Gateway.ID, protogw.JobOutputRequest{
+		AgentID: job.Agent.ID,
 		JobID:   job.ID,
 		Offset:  req.Offset,
 	})
