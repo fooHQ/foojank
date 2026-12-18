@@ -59,6 +59,65 @@ func TestMarshalUnmarshal(t *testing.T) {
 			want:  gateway.RegisterAgentResponse{Error: testError},
 		},
 		{
+			name: "RegisterAdapterRequest",
+			input: gateway.RegisterAdapterRequest{
+				AdapterID: "adapter1",
+				Config: map[string]any{
+					"enabled":  true,
+					"endpoint": "https://example",
+					"retries":  int64(3),
+				},
+			},
+			want: gateway.RegisterAdapterRequest{
+				AdapterID: "adapter1",
+				Config: map[string]any{
+					"enabled":  true,
+					"endpoint": "https://example",
+					"retries":  int64(3),
+				},
+			},
+		},
+		{
+			name: "RegisterAdapterRequest with empty fields",
+			input: gateway.RegisterAdapterRequest{
+				Config: map[string]any{},
+			},
+			want: gateway.RegisterAdapterRequest{},
+		},
+		{
+			name: "RegisterAdapterResponse",
+			input: gateway.RegisterAdapterResponse{
+				Config: map[string]any{"token": "abc"},
+			},
+			want: gateway.RegisterAdapterResponse{
+				Config: map[string]any{"token": "abc"},
+			},
+		},
+		{
+			name:  "RegisterAdapterResponse with error",
+			input: gateway.RegisterAdapterResponse{Error: testError},
+			want:  gateway.RegisterAdapterResponse{Error: testError},
+		},
+		{
+			name: "UnregisterAdapterRequest",
+			input: gateway.UnregisterAdapterRequest{
+				AdapterID: "adapter1",
+			},
+			want: gateway.UnregisterAdapterRequest{
+				AdapterID: "adapter1",
+			},
+		},
+		{
+			name:  "UnregisterAdapterResponse",
+			input: gateway.UnregisterAdapterResponse{},
+			want:  gateway.UnregisterAdapterResponse{},
+		},
+		{
+			name:  "UnregisterAdapterResponse with error",
+			input: gateway.UnregisterAdapterResponse{Error: testError},
+			want:  gateway.UnregisterAdapterResponse{Error: testError},
+		},
+		{
 			name: "UnregisterAgentRequest",
 			input: gateway.UnregisterAgentRequest{
 				AgentID: "agent1",
@@ -310,6 +369,23 @@ func TestUnmarshalTrailingBytes(t *testing.T) {
 func TestRegisterAgentSubject(t *testing.T) {
 	got := gateway.RegisterAgentSubject("gateway1")
 	require.Equal(t, "FJ.GATEWAY.gateway1.RPC.AGENT.REGISTER", got)
+}
+
+func TestRegisterAdapterSubject(t *testing.T) {
+	got := gateway.RegisterAdapterSubject("gateway1")
+	require.Equal(t, "FJ.GATEWAY.gateway1.RPC.ADAPTER.REGISTER", got)
+}
+
+func TestUnregisterAdapterSubject(t *testing.T) {
+	got := gateway.UnregisterAdapterSubject("gateway1")
+	require.Equal(t, "FJ.GATEWAY.gateway1.RPC.ADAPTER.UNREGISTER", got)
+}
+
+func TestRegisterAdapterConfigUnsupportedValue(t *testing.T) {
+	_, err := gateway.Marshal(gateway.RegisterAdapterRequest{
+		Config: map[string]any{"bad": struct{}{}},
+	})
+	require.Error(t, err)
 }
 
 func TestUnregisterAgentSubject(t *testing.T) {
