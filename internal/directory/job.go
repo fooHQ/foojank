@@ -28,7 +28,7 @@ func (d *JobDirectory) Create(ctx context.Context, entry JobDirectoryEntry) (Job
 		return JobDirectoryEntry{}, err
 	}
 
-	rev, err := d.Directory.Create(ctx, formatKey(entry.AgentID, entry.ID), b, entry.ID)
+	rev, err := d.Directory.Create(ctx, formatKey(entry.Agent.ID, entry.ID), b, entry.ID)
 	if err != nil {
 		return JobDirectoryEntry{}, err
 	}
@@ -43,7 +43,7 @@ func (d *JobDirectory) Update(ctx context.Context, entry JobDirectoryEntry) (Job
 		return JobDirectoryEntry{}, err
 	}
 
-	rev, err := d.Directory.Update(ctx, formatKey(entry.AgentID, entry.ID), b, entry.Revision)
+	rev, err := d.Directory.Update(ctx, formatKey(entry.Agent.ID, entry.ID), b, entry.Revision)
 	if err != nil {
 		return JobDirectoryEntry{}, err
 	}
@@ -78,7 +78,7 @@ func (d *JobDirectory) ListByAgentID(ctx context.Context, agentID string) ([]Job
 }
 
 func (d *JobDirectory) Delete(ctx context.Context, job JobDirectoryEntry) error {
-	return d.Directory.Delete(ctx, formatKey(job.AgentID, job.ID), job.ID)
+	return d.Directory.Delete(ctx, formatKey(job.Agent.ID, job.ID), job.ID)
 }
 
 func (d *JobDirectory) list(ctx context.Context, key string) ([]JobDirectoryEntry, error) {
@@ -104,9 +104,9 @@ func (d *JobDirectory) list(ctx context.Context, key string) ([]JobDirectoryEntr
 
 type JobDirectoryEntry struct {
 	ID        string    `json:"id"`
-	AgentID   string    `json:"agent_id"`
+	Agent     EntryRef  `json:"agent"`
 	WorkerID  string    `json:"worker_id"`
-	GatewayID string    `json:"gateway_id"`
+	Gateway   EntryRef  `json:"gateway"`
 	Config    JobConfig `json:"config"`
 	State     JobState  `json:"state"`
 	CreatedAt time.Time `json:"created_at"`

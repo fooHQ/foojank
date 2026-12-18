@@ -180,3 +180,9 @@ type DirectoryEntry struct {
 	Value    []byte
 	Revision uint64
 }
+
+// EntryRef identifies another directory entry.
+type EntryRef struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
