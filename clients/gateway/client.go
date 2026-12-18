@@ -57,6 +57,42 @@ func (c *Client) UnregisterAgent(ctx context.Context, gatewayID string, req prot
 	return v, nil
 }
 
+func (c *Client) RegisterAdapter(ctx context.Context, gatewayID string, req protogw.RegisterAdapterRequest) (protogw.RegisterAdapterResponse, error) {
+	data, err := c.request(ctx, protogw.RegisterAdapterSubject(gatewayID), req)
+	if err != nil {
+		return protogw.RegisterAdapterResponse{}, err
+	}
+
+	v, ok := data.(protogw.RegisterAdapterResponse)
+	if !ok {
+		return protogw.RegisterAdapterResponse{}, fmt.Errorf("invalid response: %T", data)
+	}
+
+	if v.Error != nil {
+		return protogw.RegisterAdapterResponse{}, v.Error
+	}
+
+	return v, nil
+}
+
+func (c *Client) UnregisterAdapter(ctx context.Context, gatewayID string, req protogw.UnregisterAdapterRequest) (protogw.UnregisterAdapterResponse, error) {
+	data, err := c.request(ctx, protogw.UnregisterAdapterSubject(gatewayID), req)
+	if err != nil {
+		return protogw.UnregisterAdapterResponse{}, err
+	}
+
+	v, ok := data.(protogw.UnregisterAdapterResponse)
+	if !ok {
+		return protogw.UnregisterAdapterResponse{}, fmt.Errorf("invalid response: %T", data)
+	}
+
+	if v.Error != nil {
+		return protogw.UnregisterAdapterResponse{}, v.Error
+	}
+
+	return v, nil
+}
+
 func (c *Client) CreateJob(ctx context.Context, gatewayID string, req protogw.CreateJobRequest) (protogw.CreateJobResponse, error) {
 	data, err := c.request(ctx, protogw.CreateJobSubject(gatewayID), req)
 	if err != nil {
