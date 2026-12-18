@@ -135,10 +135,10 @@ func action(ctx context.Context, c *cli.Command) error {
 }
 
 func gatewayName(adapter protodaemon.Adapter) string {
-	if adapter.GatewayName != "" {
-		return adapter.GatewayName
+	if adapter.Gateway.Name != "" {
+		return adapter.Gateway.Name
 	}
-	return adapter.GatewayID
+	return adapter.Gateway.ID
 }
 
 func configStrings(config map[string]any) map[string]string {

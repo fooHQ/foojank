@@ -101,14 +101,14 @@ func action(ctx context.Context, c *cli.Command) error {
 		job = resp.Job
 	}
 
-	agentName := job.AgentName
+	agentName := job.Agent.Name
 	if agentName == "" {
-		agentName = job.AgentID
+		agentName = job.Agent.ID
 	}
 
-	gatewayName := job.GatewayName
+	gatewayName := job.Gateway.Name
 	if gatewayName == "" {
-		gatewayName = job.GatewayID
+		gatewayName = job.Gateway.ID
 	}
 
 	table := formatter.NewTable()

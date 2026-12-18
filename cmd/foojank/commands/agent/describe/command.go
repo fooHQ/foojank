@@ -102,9 +102,9 @@ func action(ctx context.Context, c *cli.Command) error {
 		agent = resp.Agent
 	}
 
-	gatewayName := agent.GatewayName
+	gatewayName := agent.Gateway.Name
 	if gatewayName == "" {
-		gatewayName = agent.GatewayID
+		gatewayName = agent.Gateway.ID
 	}
 
 	table := formatter.NewTable()

@@ -110,9 +110,9 @@ func action(ctx context.Context, _ *cli.Command) error {
 	})
 
 	for _, job := range jobs {
-		agentName := job.AgentName
+		agentName := job.Agent.Name
 		if agentName == "" {
-			agentName = job.AgentID
+			agentName = job.Agent.ID
 		}
 		table.AddRow([]formatter.Cell{
 			formatter.NewStringCell(job.ID),
