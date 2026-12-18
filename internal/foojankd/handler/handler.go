@@ -942,6 +942,41 @@ func (h *Handler) CreateAdapter(ctx context.Context, params map[string]string, r
 			Error: err,
 		}
 	}
+	defer func() {
+		if err == nil {
+			return
+		}
+		cleanupCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		err = h.conf.AdapterDirectory.Delete(cleanupCtx, adapter)
+		if err != nil {
+			h.logger.ErrorContext(ctx, "Cannot delete adapter: %v", err)
+		}
+		cancel()
+	}()
+
+	resp, err := h.conf.Gateway.RegisterAdapter(ctx, gateway.ID, protogw.RegisterAdapterRequest{
+		AdapterID: adapter.ID,
+		Config:    adapter.Config,
+	})
+	if err != nil {
+		h.logger.ErrorContext(ctx, "Cannot register adapter: %v", err)
+		return protodaemon.CreateAdapterResponse{
+			Error: err,
+		}
+	}
+
+	if adapter.Config == nil {
+		adapter.Config = make(map[string]any)
+	}
+	maps.Copy(adapter.Config, resp.Config)
+
+	_, err = h.conf.AdapterDirectory.Update(ctx, adapter)
+	if err != nil {
+		h.logger.ErrorContext(ctx, "Cannot create adapter: %v", err)
+		return protodaemon.CreateAdapterResponse{
+			Error: err,
+		}
+	}
 
 	return protodaemon.CreateAdapterResponse{
 		ID: adapter.ID,
@@ -1040,6 +1075,16 @@ func (h *Handler) DeleteAdapter(ctx context.Context, params map[string]string, r
 		if errors.Is(err, directory.ErrKeyNotFound) {
 			err = fmt.Errorf("%q not found", req.AdapterRef)
 		}
+		return protodaemon.DeleteAdapterResponse{
+			Error: err,
+		}
+	}
+
+	_, err = h.conf.Gateway.UnregisterAdapter(ctx, adapter.GatewayID, protogw.UnregisterAdapterRequest{
+		AdapterID: adapter.ID,
+	})
+	if err != nil {
+		h.logger.ErrorContext(ctx, "Cannot unregister adapter: %v", err)
 		return protodaemon.DeleteAdapterResponse{
 			Error: err,
 		}
@@ -1535,6 +1580,8 @@ func newGatewayPermissions(gatewayID string) jwt.Permissions {
 				protoinbox.Prefix(gatewayID) + ".>",
 				protogw.RegisterAgentSubject(gatewayID),
 				protogw.UnregisterAgentSubject(gatewayID),
+				protogw.RegisterAdapterSubject(gatewayID),
+				protogw.UnregisterAdapterSubject(gatewayID),
 				protogw.CreateJobSubject(gatewayID),
 				protogw.CancelJobSubject(gatewayID),
 				protogw.JobOutputSubject(gatewayID),
