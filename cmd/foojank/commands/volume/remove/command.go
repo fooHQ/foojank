@@ -19,8 +19,8 @@ import (
 func NewCommand() *cli.Command {
 	return &cli.Command{
 		Name:      "remove",
-		ArgsUsage: "<storage>:<file>...",
-		Usage:     "Remove file from a storage",
+		ArgsUsage: "<volume>:<file>...",
+		Usage:     "Remove file from a volume",
 		Flags: []cli.Flag{
 			&cli.StringFlag{
 				Name:  flags.ServerURL,
@@ -87,13 +87,13 @@ func action(ctx context.Context, c *cli.Command) error {
 		}
 
 		if filePath.IsLocal() {
-			logger.ErrorContext(ctx, "Path %q is a local path. Files can only be removed from a storage.", filePath)
+			logger.ErrorContext(ctx, "Path %q is a local path. Files can only be removed from a volume.", filePath)
 			continue
 		}
 
-		err = removeFile(ctx, client, filePath.Storage, filePath.FilePath)
+		err = removeFile(ctx, client, filePath.Volume, filePath.FilePath)
 		if err != nil {
-			logger.ErrorContext(ctx, "Cannot delete file %q from a storage %q: %v.", filePath.FilePath, filePath.Storage, err)
+			logger.ErrorContext(ctx, "Cannot delete file %q from a volume %q: %v.", filePath.FilePath, filePath.Volume, err)
 			continue
 		}
 	}
@@ -103,20 +103,20 @@ func action(ctx context.Context, c *cli.Command) error {
 }
 
 func removeFile(ctx context.Context, client *volume.Client, name, file string) error {
-	storage, err := client.Get(ctx, name)
+	volume, err := client.Get(ctx, name)
 	if err != nil {
 		return err
 	}
 	defer func() {
-		_ = storage.Close()
+		_ = volume.Close()
 	}()
 
-	err = storage.Wait(ctx)
+	err = volume.Wait(ctx)
 	if err != nil {
 		return err
 	}
 
-	info, err := storage.Stat(file)
+	info, err := volume.Stat(file)
 	if err != nil {
 		return err
 	}
@@ -125,7 +125,7 @@ func removeFile(ctx context.Context, client *volume.Client, name, file string) e
 		return fmt.Errorf("file %q is a directory", file)
 	}
 
-	err = storage.Remove(file)
+	err = volume.Remove(file)
 	if err != nil {
 		return err
 	}

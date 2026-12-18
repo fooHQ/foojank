@@ -20,8 +20,8 @@ import (
 func NewCommand() *cli.Command {
 	return &cli.Command{
 		Name:      "list",
-		ArgsUsage: "[storage:<file> ...]",
-		Usage:     "List storages or their contents",
+		ArgsUsage: "[volume:<file> ...]",
+		Usage:     "List volumes or their contents",
 		Flags: []cli.Flag{
 			&cli.StringFlag{
 				Name:  flags.Format,
@@ -84,9 +84,9 @@ func action(ctx context.Context, c *cli.Command) error {
 	client := volume.New(srv)
 
 	if c.NArg() == 0 {
-		err := listStorages(ctx, client, format, noColor)
+		err := listVolumes(ctx, client, format, noColor)
 		if err != nil {
-			logger.ErrorContext(ctx, "Cannot get a list of storages: %v", err)
+			logger.ErrorContext(ctx, "Cannot get a list of volumes: %v", err)
 			return err
 		}
 		return nil
@@ -99,9 +99,9 @@ func action(ctx context.Context, c *cli.Command) error {
 			return err
 		}
 
-		err = listStorage(ctx, client, format, noColor, result.Storage, result.FilePath)
+		err = listVolume(ctx, client, format, noColor, result.Volume, result.FilePath)
 		if err != nil {
-			logger.ErrorContext(ctx, "Cannot list storage %q: %v", result.Storage, err)
+			logger.ErrorContext(ctx, "Cannot list volume %q: %v", result.Volume, err)
 			return err
 		}
 	}
@@ -109,8 +109,8 @@ func action(ctx context.Context, c *cli.Command) error {
 	return nil
 }
 
-func listStorages(ctx context.Context, client *volume.Client, format string, noColor bool) error {
-	storages, err := client.List(ctx)
+func listVolumes(ctx context.Context, client *volume.Client, format string, noColor bool) error {
+	volumes, err := client.List(ctx)
 	if err != nil {
 		return err
 	}
@@ -121,8 +121,8 @@ func listStorages(ctx context.Context, client *volume.Client, format string, noC
 		formatter.NewStringCell("SIZE").WithBold(),
 		formatter.NewStringCell("DESCRIPTION").WithBold(),
 	})
-	for _, storage := range storages {
-		status, err := storage.Status(ctx)
+	for _, volume := range volumes {
+		status, err := volume.Status(ctx)
 		if err != nil {
 			return err
 		}
@@ -145,18 +145,18 @@ func listStorages(ctx context.Context, client *volume.Client, format string, noC
 	return nil
 }
 
-func listStorage(ctx context.Context, client *volume.Client, format string, noColor bool, name, pth string) error {
-	store, err := client.Get(ctx, name)
+func listVolume(ctx context.Context, client *volume.Client, format string, noColor bool, name, pth string) error {
+	volume, err := client.Get(ctx, name)
 	if err != nil {
 		return err
 	}
 
-	err = store.Wait(ctx)
+	err = volume.Wait(ctx)
 	if err != nil {
 		return err
 	}
 
-	info, err := store.Stat(pth)
+	info, err := volume.Stat(pth)
 	if err != nil {
 		return err
 	}
@@ -170,7 +170,7 @@ func listStorage(ctx context.Context, client *volume.Client, format string, noCo
 	})
 
 	if info.IsDir() {
-		files, err := store.ReadDir(pth)
+		files, err := volume.ReadDir(pth)
 		if err != nil {
 			return err
 		}
@@ -208,7 +208,7 @@ func listStorage(ctx context.Context, client *volume.Client, format string, noCo
 func parsePath(pth string) (path.Path, error) {
 	if !strings.Contains(pth, ":") {
 		return path.Path{
-			Storage:  pth,
+			Volume:   pth,
 			FilePath: "/",
 		}, nil
 	}
