@@ -1561,18 +1561,7 @@ func newGatewayPermissions(gatewayID string) jwt.Permissions {
 	return jwt.Permissions{
 		Pub: jwt.Permission{
 			Allow: []string{
-				/*"$JS.API.STREAM.INFO." + gatewayID,
-				"$JS.API.STREAM.INFO.OBJ_" + gatewayID,
-				"$JS.API.STREAM.PURGE.OBJ_" + gatewayID,*/
-				fmt.Sprintf("$JS.API.CONSUMER.INFO.%s.%s", gatewayID, gatewayID),
-				fmt.Sprintf("$JS.API.CONSUMER.MSG.NEXT.%s.%s", gatewayID, gatewayID),
-				fmt.Sprintf("$JS.ACK.%s.%s.>", gatewayID, gatewayID),
 				protoinbox.Prefix("*") + ".>",
-				/*fmt.Sprintf("$JS.API.CONSUMER.CREATE.OBJ_%s.>", gatewayID),
-				fmt.Sprintf("$JS.API.CONSUMER.DELETE.OBJ_%s.*", gatewayID),
-				fmt.Sprintf("$JS.API.DIRECT.GET.OBJ_%s.>", gatewayID),*/
-				/*fmt.Sprintf("$O.%s.M.*", gatewayID),
-				fmt.Sprintf("$O.%s.C.*", gatewayID),*/
 			},
 		},
 		Sub: jwt.Permission{
