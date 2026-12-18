@@ -7,12 +7,12 @@ import (
 )
 
 type Path struct {
-	Storage  string
+	Volume   string
 	FilePath string
 }
 
 func (p Path) IsLocal() bool {
-	return p.Storage == ""
+	return p.Volume == ""
 }
 
 func (p Path) IsDir() bool {
@@ -27,7 +27,7 @@ func (p Path) String() string {
 	if p.IsLocal() {
 		return p.FilePath
 	}
-	return strings.Join([]string{p.Storage, p.FilePath}, ":")
+	return strings.Join([]string{p.Volume, p.FilePath}, ":")
 }
 
 func Parse(input string) (Path, error) {
@@ -43,15 +43,15 @@ func Parse(input string) (Path, error) {
 	}
 
 	parts := strings.SplitN(input, ":", 2)
-	storage := strings.TrimSpace(parts[0])
+	volume := strings.TrimSpace(parts[0])
 	filePath := strings.TrimSpace(parts[1])
 
-	if storage == "" || filePath == "" {
-		return Path{}, errors.New("storage name and path cannot be empty")
+	if volume == "" || filePath == "" {
+		return Path{}, errors.New("volume name and path cannot be empty")
 	}
 
 	return Path{
-		Storage:  storage,
+		Volume:   volume,
 		FilePath: filePath,
 	}, nil
 }

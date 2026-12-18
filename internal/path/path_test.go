@@ -14,14 +14,14 @@ func TestParse(t *testing.T) {
 		expected path.Path
 		err      bool
 	}{
-		{"mystorage:/path/to/file", path.Path{"mystorage", "/path/to/file"}, false},
-		{"anotherstorage:/another/path", path.Path{"anotherstorage", "/another/path"}, false},
+		{"myvolume:/path/to/file", path.Path{"myvolume", "/path/to/file"}, false},
+		{"anothervolume:/another/path", path.Path{"anothervolume", "/another/path"}, false},
 		{"/path/to/file", path.Path{"", "/path/to/file"}, false},
 		{"filename", path.Path{"", "filename"}, false},
-		{"storage:", path.Path{}, true},
+		{"volume:", path.Path{}, true},
 		{":/path/to/file", path.Path{}, true},
 		{" : /path/to/file", path.Path{}, true},
-		{"storage: ", path.Path{"storage", ""}, true},
+		{"volume: ", path.Path{"volume", ""}, true},
 		{" ", path.Path{}, true},
 	}
 
