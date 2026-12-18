@@ -13,8 +13,7 @@ type Agent struct {
 	ID          string
 	Name        string
 	Description string
-	GatewayID   string
-	GatewayName string
+	Gateway     Ref
 	OS          string
 	Arch        string
 	JWT         string
@@ -25,14 +24,26 @@ type Agent struct {
 }
 
 // MarshalCbor encodes the agent as a CBOR array:
-// [id, name, description, gatewayID, gatewayName, os, arch, jwt, key, extra, commands, createdAt].
+// [id, name, description, gateway, os, arch, jwt, key, extra, commands, createdAt].
 func (m *Agent) MarshalCbor(w io.Writer) error {
-	err := cboring.WriteArrayLength(12, w)
+	err := cboring.WriteArrayLength(11, w)
 	if err != nil {
 		return err
 	}
 
-	for _, s := range []string{m.ID, m.Name, m.Description, m.GatewayID, m.GatewayName, m.OS, m.Arch, m.JWT, m.Key} {
+	for _, s := range []string{m.ID, m.Name, m.Description} {
+		err := cboring.WriteTextString(s, w)
+		if err != nil {
+			return err
+		}
+	}
+
+	err = m.Gateway.MarshalCbor(w)
+	if err != nil {
+		return err
+	}
+
+	for _, s := range []string{m.OS, m.Arch, m.JWT, m.Key} {
 		err := cboring.WriteTextString(s, w)
 		if err != nil {
 			return err
@@ -58,11 +69,24 @@ func (m *Agent) UnmarshalCbor(r io.Reader) error {
 	if err != nil {
 		return err
 	}
-	if l != 12 {
+	if l != 11 {
 		return errors.New("invalid message array length")
 	}
 
-	for _, f := range []*string{&m.ID, &m.Name, &m.Description, &m.GatewayID, &m.GatewayName, &m.OS, &m.Arch, &m.JWT, &m.Key} {
+	for _, f := range []*string{&m.ID, &m.Name, &m.Description} {
+		s, err := cboring.ReadTextString(r)
+		if err != nil {
+			return err
+		}
+		*f = s
+	}
+
+	err = m.Gateway.UnmarshalCbor(r)
+	if err != nil {
+		return err
+	}
+
+	for _, f := range []*string{&m.OS, &m.Arch, &m.JWT, &m.Key} {
 		s, err := cboring.ReadTextString(r)
 		if err != nil {
 			return err
