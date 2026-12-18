@@ -24,13 +24,15 @@ func TestMarshalUnmarshal(t *testing.T) {
 		ID:          "UDUMMYAGENTPUBLICKEY",
 		Name:        "web",
 		Description: "web agent",
-		GatewayID:   "UDUMMYGATEWAYPUBLICKEY",
-		GatewayName: "gw1",
-		OS:          "linux",
-		Arch:        "amd64",
-		JWT:         "header.payload.sig",
-		Key:         "SUDUMMYAGENTSEED",
-		Extra:       map[string]string{"key1": "val1", "key2": "val2"},
+		Gateway: daemon.Ref{
+			ID:   "UDUMMYGATEWAYPUBLICKEY",
+			Name: "gw1",
+		},
+		OS:    "linux",
+		Arch:  "amd64",
+		JWT:   "header.payload.sig",
+		Key:   "SUDUMMYAGENTSEED",
+		Extra: map[string]string{"key1": "val1", "key2": "val2"},
 		Commands: map[string]daemon.AgentCommand{
 			"ls": {
 				Description: "List a directory",
@@ -71,8 +73,10 @@ func TestMarshalUnmarshal(t *testing.T) {
 		ID:          "adapter1",
 		Name:        "azqueue",
 		Description: "azure queue adapter",
-		GatewayID:   "UDUMMYGATEWAYPUBLICKEY",
-		GatewayName: "gw1",
+		Gateway: daemon.Ref{
+			ID:   "UDUMMYGATEWAYPUBLICKEY",
+			Name: "gw1",
+		},
 		Config: map[string]any{
 			"blob":     []byte{0x01, 0x02},
 			"count":    int64(2),
@@ -87,15 +91,19 @@ func TestMarshalUnmarshal(t *testing.T) {
 		CreatedAt: 1700000000,
 	}
 	testJob := daemon.Job{
-		ID:          "job1",
-		GatewayID:   "UDUMMYGATEWAYPUBLICKEY",
-		GatewayName: "gw1",
-		AgentID:     "UDUMMYAGENTPUBLICKEY",
-		AgentName:   "web",
-		WorkerID:    "worker1",
-		Command:     "echo",
-		Args:        []string{"hello"},
-		Env:         []string{"A=1", "B=2"},
+		ID: "job1",
+		Gateway: daemon.Ref{
+			ID:   "UDUMMYGATEWAYPUBLICKEY",
+			Name: "gw1",
+		},
+		Agent: daemon.Ref{
+			ID:   "UDUMMYAGENTPUBLICKEY",
+			Name: "web",
+		},
+		WorkerID: "worker1",
+		Command:  "echo",
+		Args:     []string{"hello"},
+		Env:      []string{"A=1", "B=2"},
 		Status: daemon.JobStatus{
 			Status:    "running",
 			Error:     "exited",
