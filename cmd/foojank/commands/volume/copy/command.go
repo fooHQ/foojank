@@ -21,8 +21,8 @@ import (
 func NewCommand() *cli.Command {
 	return &cli.Command{
 		Name:      "copy",
-		ArgsUsage: "[storage:]<file> [storage:]<destination-path>",
-		Usage:     "Copy files between local filesystem and a storage or vice versa",
+		ArgsUsage: "[volume:]<file> [volume:]<destination-path>",
+		Usage:     "Copy files between local filesystem and a volume or vice versa",
 		Flags: []cli.Flag{
 			&cli.StringFlag{
 				Name:  flags.ServerURL,
@@ -102,7 +102,7 @@ func action(ctx context.Context, c *cli.Command) error {
 	}
 
 	if !srcPath.IsLocal() && !dstPath.IsLocal() {
-		logger.ErrorContext(ctx, "Source and destination paths are both storages. This operation is currently not supported.")
+		logger.ErrorContext(ctx, "Source and destination paths are both volumes. This operation is currently not supported.")
 		return errors.New("matching source and destination type")
 	}
 
@@ -113,9 +113,9 @@ func action(ctx context.Context, c *cli.Command) error {
 		destPath = stdpath.Join("/", dstPath.FilePath)
 	}
 
-	// Copy local file to a remote storage
+	// Copy local file to a remote volume
 	if srcPath.IsLocal() {
-		err := copyLocalFile(ctx, client, srcPath.FilePath, dstPath.Storage, destPath)
+		err := copyLocalFile(ctx, client, srcPath.FilePath, dstPath.Volume, destPath)
 		if err != nil {
 			logger.ErrorContext(ctx, "Cannot copy file %q to %q: %v", srcPath.String(), dstPath.String(), err)
 			return err
@@ -123,9 +123,9 @@ func action(ctx context.Context, c *cli.Command) error {
 		return nil
 	}
 
-	// Copy file from a remote storage to a local directory
+	// Copy file from a remote volume to a local directory
 	if !srcPath.IsLocal() {
-		err := copyRemoteFile(ctx, client, srcPath.Storage, srcPath.FilePath, destPath)
+		err := copyRemoteFile(ctx, client, srcPath.Volume, srcPath.FilePath, destPath)
 		if err != nil {
 			logger.ErrorContext(ctx, "Cannot copy file %q to %q: %v", srcPath.String(), dstPath.String(), err)
 			return err
@@ -135,7 +135,7 @@ func action(ctx context.Context, c *cli.Command) error {
 	return nil
 }
 
-func copyLocalFile(ctx context.Context, client *volume.Client, src string, storageName, dst string) error {
+func copyLocalFile(ctx context.Context, client *volume.Client, src string, volumeName, dst string) error {
 	srcFile, err := os.Open(src)
 	if err != nil {
 		return err
@@ -153,25 +153,25 @@ func copyLocalFile(ctx context.Context, client *volume.Client, src string, stora
 		return errors.New("source file is a directory")
 	}
 
-	storage, err := client.Get(ctx, storageName)
+	volume, err := client.Get(ctx, volumeName)
 	if err != nil {
 		return err
 	}
 	defer func() {
-		_ = storage.Close()
+		_ = volume.Close()
 	}()
 
-	err = storage.Wait(ctx)
+	err = volume.Wait(ctx)
 	if err != nil {
 		return err
 	}
 
-	err = storage.MkdirAll(stdpath.Dir(dst), 0755)
+	err = volume.MkdirAll(stdpath.Dir(dst), 0755)
 	if err != nil {
 		return err
 	}
 
-	dstFile, err := storage.OpenFile(dst, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
+	dstFile, err := volume.OpenFile(dst, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
 	if err != nil {
 		return err
 	}
@@ -187,21 +187,21 @@ func copyLocalFile(ctx context.Context, client *volume.Client, src string, stora
 	return nil
 }
 
-func copyRemoteFile(ctx context.Context, client *volume.Client, storageName, src string, dst string) error {
-	storage, err := client.Get(ctx, storageName)
+func copyRemoteFile(ctx context.Context, client *volume.Client, volumeName, src string, dst string) error {
+	volume, err := client.Get(ctx, volumeName)
 	if err != nil {
 		return err
 	}
 	defer func() {
-		_ = storage.Close()
+		_ = volume.Close()
 	}()
 
-	err = storage.Wait(ctx)
+	err = volume.Wait(ctx)
 	if err != nil {
 		return err
 	}
 
-	srcFile, err := storage.OpenFile(src, os.O_RDONLY, 0644)
+	srcFile, err := volume.OpenFile(src, os.O_RDONLY, 0644)
 	if err != nil {
 		return err
 	}

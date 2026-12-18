@@ -14,8 +14,8 @@ import (
 	"github.com/foohq/foojank/cmd/foojank/commands/job"
 	"github.com/foohq/foojank/cmd/foojank/commands/profile"
 	"github.com/foohq/foojank/cmd/foojank/commands/role"
-	"github.com/foohq/foojank/cmd/foojank/commands/storage"
 	"github.com/foohq/foojank/cmd/foojank/commands/user"
+	"github.com/foohq/foojank/cmd/foojank/commands/volume"
 	"github.com/foohq/foojank/cmd/foojank/flags"
 )
 
@@ -40,8 +40,8 @@ func NewCommand() *cli.Command {
 			job.NewCommand(),
 			profile.NewCommand(),
 			role.NewCommand(),
-			storage.NewCommand(),
 			user.NewCommand(),
+			volume.NewCommand(),
 		},
 		CommandNotFound:       actions.CommandNotFound,
 		OnUsageError:          actions.UsageError,
