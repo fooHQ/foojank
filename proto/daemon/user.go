@@ -12,6 +12,7 @@ type User struct {
 	ID          string
 	Name        string
 	Description string
+	PublicKey   string
 	JWT         string
 	Privileges  []string
 	CreatedAt   int64
@@ -19,14 +20,14 @@ type User struct {
 }
 
 // MarshalCbor encodes the user as a CBOR array:
-// [name, id, description, jwt, privileges, createdAt, expiresAt].
+// [name, id, description, publicKey, jwt, privileges, createdAt, expiresAt].
 func (m *User) MarshalCbor(w io.Writer) error {
-	err := cboring.WriteArrayLength(7, w)
+	err := cboring.WriteArrayLength(8, w)
 	if err != nil {
 		return err
 	}
 
-	for _, s := range []string{m.Name, m.ID, m.Description, m.JWT} {
+	for _, s := range []string{m.Name, m.ID, m.Description, m.PublicKey, m.JWT} {
 		err := cboring.WriteTextString(s, w)
 		if err != nil {
 			return err
@@ -54,11 +55,11 @@ func (m *User) UnmarshalCbor(r io.Reader) error {
 	if err != nil {
 		return err
 	}
-	if l != 7 {
+	if l != 8 {
 		return errors.New("invalid message array length")
 	}
 
-	for _, f := range []*string{&m.Name, &m.ID, &m.Description, &m.JWT} {
+	for _, f := range []*string{&m.Name, &m.ID, &m.Description, &m.PublicKey, &m.JWT} {
 		s, err := cboring.ReadTextString(r)
 		if err != nil {
 			return err
