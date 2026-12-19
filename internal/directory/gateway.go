@@ -97,6 +97,7 @@ type GatewayDirectoryEntry struct {
 	ID          string            `json:"id"`
 	Name        string            `json:"name"`
 	Description string            `json:"description"`
+	PublicKey   string            `json:"public_key"`
 	JWT         string            `json:"jwt"`
 	Extra       map[string]string `json:"extra"`
 	Revision    uint64            `json:"-"`
