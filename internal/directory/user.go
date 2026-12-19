@@ -98,6 +98,7 @@ type UserDirectoryEntry struct {
 	ID          string    `json:"id"`
 	Name        string    `json:"name"`
 	Description string    `json:"description"`
+	PublicKey   string    `json:"public_key"`
 	JWT         string    `json:"jwt"`
 	Privileges  []string  `json:"privileges"`
 	CreatedAt   time.Time `json:"created_at"`
