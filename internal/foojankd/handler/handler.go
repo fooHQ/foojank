@@ -114,27 +114,29 @@ func (h *Handler) CreateUser(ctx context.Context, params map[string]string, req 
 		}
 	}
 
-	userID := req.PublicKey
 	userName := req.Name
 	userDesc := req.Description
+	userPublicKey := req.PublicKey
 
-	userPrivs, err := privilege.ParsePrivileges(req.Privileges)
+	keyPair, err := nkeys.FromPublicKey(userPublicKey)
 	if err != nil {
+		h.logger.WarnContext(ctx, "Cannot parse public key: %v", err)
 		return protodaemon.CreateUserResponse{
 			Error: err,
 		}
 	}
 
-	userPerms, err := newRefreshTokenPermissions(userID)
+	userID, err := keyPair.ID()
 	if err != nil {
-		h.logger.ErrorContext(ctx, "Cannot create client permissions: %v", err)
+		h.logger.WarnContext(ctx, "Cannot create user ID: %v", err)
 		return protodaemon.CreateUserResponse{
 			Error: err,
 		}
 	}
 
 	userClaims := jwt.NewUserClaims(userID)
-	userClaims.Permissions = userPerms
+	userClaims.Name = userName
+	userClaims.Permissions = newRefreshTokenPermissions(userID)
 
 	userJWT, err := userClaims.Encode(h.conf.AccountKey)
 	if err != nil {
@@ -144,10 +146,19 @@ func (h *Handler) CreateUser(ctx context.Context, params map[string]string, req 
 		}
 	}
 
+	userPrivs, err := privilege.ParsePrivileges(req.Privileges)
+	if err != nil {
+		h.logger.WarnContext(ctx, "Cannot parse privileges: %v", err)
+		return protodaemon.CreateUserResponse{
+			Error: err,
+		}
+	}
+
 	user, err := h.conf.UserDirectory.Create(ctx, directory.UserDirectoryEntry{
 		ID:          userID,
 		Name:        userName,
 		Description: userDesc,
+		PublicKey:   userPublicKey,
 		JWT:         userJWT,
 		Privileges:  privilege.FormatPrivileges(userPrivs.Privileges()),
 		CreatedAt:   time.Now().UTC(),
@@ -193,6 +204,7 @@ func (h *Handler) GetUser(ctx context.Context, params map[string]string, req pro
 			ID:          user.ID,
 			Name:        user.Name,
 			Description: user.Description,
+			PublicKey:   user.PublicKey,
 			JWT:         user.JWT,
 			Privileges:  user.Privileges,
 			CreatedAt:   user.CreatedAt.Unix(),
@@ -215,6 +227,7 @@ func (h *Handler) ListUsers(ctx context.Context, params map[string]string, req p
 			ID:          entries[i].ID,
 			Name:        entries[i].Name,
 			Description: entries[i].Description,
+			PublicKey:   entries[i].PublicKey,
 			CreatedAt:   entries[i].CreatedAt.Unix(),
 		}
 	}
@@ -431,16 +444,9 @@ func (h *Handler) IssueJWT(ctx context.Context, params map[string]string, req pr
 		}
 	}
 
-	userPerms, err := newClientPermissions(user.ID, userPrivs.Permissions())
-	if err != nil {
-		h.logger.ErrorContext(ctx, "Cannot create client permissions: %v", err)
-		return protodaemon.IssueJWTResponse{
-			Error: err,
-		}
-	}
-
 	userClaims := jwt.NewUserClaims(user.ID)
-	userClaims.Permissions = userPerms
+	userClaims.Name = user.Name
+	userClaims.Permissions = newClientPermissions(user.ID, userPrivs.Permissions())
 	userClaims.Expires = time.Now().Add(15 * time.Minute).Unix()
 
 	userJWT, err := userClaims.Encode(h.conf.AccountKey)
@@ -507,7 +513,7 @@ func (h *Handler) CreateAgent(ctx context.Context, params map[string]string, req
 		}
 	}
 
-	agentID, err := user.KeyPair().PublicKey()
+	agentID, err := user.KeyPair().ID()
 	if err != nil {
 		h.logger.ErrorContext(ctx, "Cannot create agent ID: %v", err)
 		return protodaemon.CreateAgentResponse{
@@ -757,16 +763,32 @@ func (h *Handler) CreateGateway(ctx context.Context, params map[string]string, r
 		}
 	}
 
-	gatewayID := req.PublicKey
 	gatewayName := req.Name
 	gatewayDesc := req.Description
+	gatewayPublicKey := req.PublicKey
 	gatewayExtra := req.Extra
 
-	claims := jwt.NewUserClaims(gatewayID)
-	claims.Name = gatewayName
-	claims.Permissions = newGatewayPermissions(gatewayID)
+	keyPair, err := nkeys.FromPublicKey(gatewayPublicKey)
+	if err != nil {
+		h.logger.WarnContext(ctx, "Cannot parse public key: %v", err)
+		return protodaemon.CreateGatewayResponse{
+			Error: err,
+		}
+	}
 
-	gatewayJWT, err := claims.Encode(h.conf.AccountKey)
+	gatewayID, err := keyPair.ID()
+	if err != nil {
+		h.logger.WarnContext(ctx, "Cannot generate gateway ID: %v", err)
+		return protodaemon.CreateGatewayResponse{
+			Error: err,
+		}
+	}
+
+	userClaims := jwt.NewUserClaims(gatewayID)
+	userClaims.Name = gatewayName
+	userClaims.Permissions = newGatewayPermissions(gatewayID)
+
+	gatewayJWT, err := userClaims.Encode(h.conf.AccountKey)
 	if err != nil {
 		h.logger.ErrorContext(ctx, "Cannot encode user JWT: %v", err)
 		return protodaemon.CreateGatewayResponse{
@@ -778,6 +800,7 @@ func (h *Handler) CreateGateway(ctx context.Context, params map[string]string, r
 		ID:          gatewayID,
 		Name:        gatewayName,
 		Description: gatewayDesc,
+		PublicKey:   gatewayPublicKey,
 		JWT:         gatewayJWT,
 		Extra:       gatewayExtra,
 	})
@@ -832,6 +855,7 @@ func (h *Handler) GetGateway(ctx context.Context, params map[string]string, req 
 			ID:          gateway.ID,
 			Name:        gateway.Name,
 			Description: gateway.Description,
+			PublicKey:   gateway.PublicKey,
 			JWT:         gateway.JWT,
 			Extra:       gateway.Extra,
 		},
@@ -852,6 +876,7 @@ func (h *Handler) ListGateways(ctx context.Context, params map[string]string, re
 			ID:          entries[i].ID,
 			Name:        entries[i].Name,
 			Description: entries[i].Description,
+			PublicKey:   entries[i].PublicKey,
 		}
 	}
 
@@ -1480,7 +1505,7 @@ func copyDirectoryCommands(in map[string]directory.AgentCommand) map[string]prot
 	return out
 }
 
-func newClientPermissions(clientID string, pubPerms []string) (jwt.Permissions, error) {
+func newClientPermissions(clientID string, pubPerms []string) jwt.Permissions {
 	return jwt.Permissions{
 		Pub: jwt.Permission{
 			Allow: append([]string{
@@ -1492,10 +1517,10 @@ func newClientPermissions(clientID string, pubPerms []string) (jwt.Permissions, 
 				protoinbox.Prefix(clientID) + ".>",
 			},
 		},
-	}, nil
+	}
 }
 
-func newRefreshTokenPermissions(clientID string) (jwt.Permissions, error) {
+func newRefreshTokenPermissions(clientID string) jwt.Permissions {
 	return jwt.Permissions{
 		Pub: jwt.Permission{
 			Allow: []string{
@@ -1508,7 +1533,7 @@ func newRefreshTokenPermissions(clientID string) (jwt.Permissions, error) {
 				protoinbox.Prefix(clientID) + ".>",
 			},
 		},
-	}, nil
+	}
 }
 
 func newGatewayPermissions(gatewayID string) jwt.Permissions {
