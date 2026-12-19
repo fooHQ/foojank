@@ -115,7 +115,7 @@ func action(ctx context.Context, c *cli.Command) error {
 		formatter.NewStringCell(gateway.Name),
 		formatter.NewStringCell(gateway.Description),
 		formatter.NewStringCell(gateway.JWT),
-		formatter.NewStringCell(gateway.ID),
+		formatter.NewStringCell(gateway.PublicKey),
 		formatter.NewStringMapCell(gateway.Extra).WithKeyValueSeparator(" = ").WithSeparator("\n"),
 	})
 
