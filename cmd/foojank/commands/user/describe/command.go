@@ -118,7 +118,7 @@ func action(ctx context.Context, c *cli.Command) error {
 		formatter.NewStringCell(user.Name),
 		formatter.NewStringCell(user.Description),
 		formatter.NewStringCell(user.JWT),
-		formatter.NewStringCell(user.ID),
+		formatter.NewStringCell(user.PublicKey),
 		formatter.NewStringSliceCell(user.Privileges).WithSeparator("\n"),
 		formatter.NewTimeCell(time.Unix(user.ExpiresAt, 0)),
 		formatter.NewTimeCell(time.Unix(user.CreatedAt, 0)),
