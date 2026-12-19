@@ -15,6 +15,7 @@ func TestMarshalUnmarshal(t *testing.T) {
 		Name:        "ops",
 		ID:          "UDUMMYUSERPUBLICKEY",
 		Description: "operations user",
+		PublicKey:   "UDUMMYUSERPUBLICKEY",
 		JWT:         "header.payload.sig",
 		Privileges:  []string{"pub", "sub"},
 		CreatedAt:   1700000000,
@@ -60,6 +61,7 @@ func TestMarshalUnmarshal(t *testing.T) {
 		ID:          "UDUMMYGATEWAYPUBLICKEY",
 		Name:        "gw1",
 		Description: "edge gateway",
+		PublicKey:   "UDUMMYGATEWAYPUBLICKEY",
 		JWT:         "header.payload.sig",
 		Extra:       map[string]string{"key1": "val1", "key2": "val2"},
 	}
