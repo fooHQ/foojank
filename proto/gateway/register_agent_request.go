@@ -14,7 +14,7 @@ type RegisterAgentRequest struct {
 	AgentID string
 	OS      string
 	Arch    string
-	Env     map[string]string
+	Env     map[string]any
 }
 
 // MarshalCbor encodes the request as a CBOR array: [agentID, os, arch, env].
@@ -31,7 +31,7 @@ func (m *RegisterAgentRequest) MarshalCbor(w io.Writer) error {
 		}
 	}
 
-	return writeStringMap(m.Env, w)
+	return writeAnyMap(m.Env, w)
 }
 
 // UnmarshalCbor decodes the request from its CBOR representation.
@@ -52,7 +52,7 @@ func (m *RegisterAgentRequest) UnmarshalCbor(r io.Reader) error {
 		*f = s
 	}
 
-	env, err := readStringMap(r)
+	env, err := readAnyMap(r)
 	if err != nil {
 		return err
 	}

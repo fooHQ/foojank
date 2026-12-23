@@ -319,64 +319,6 @@ func readStringSlice(r io.Reader) ([]string, error) {
 	return ss, nil
 }
 
-// writeStringMap writes a map of strings as a definite-length CBOR map. Keys
-// are written in sorted order for deterministic output.
-func writeStringMap(m map[string]string, w io.Writer) error {
-	err := cboring.WriteMapPairLength(uint64(len(m)), w)
-	if err != nil {
-		return err
-	}
-
-	keys := make([]string, 0, len(m))
-	for k := range m {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-
-	for _, k := range keys {
-		err := cboring.WriteTextString(k, w)
-		if err != nil {
-			return err
-		}
-		err = cboring.WriteTextString(m[k], w)
-		if err != nil {
-			return err
-		}
-	}
-
-	return nil
-}
-
-// readStringMap reads a definite-length CBOR map of strings. An empty map is
-// decoded as a nil map.
-func readStringMap(r io.Reader) (map[string]string, error) {
-	l, err := cboring.ReadMapPairLength(r)
-	if err != nil {
-		return nil, err
-	}
-
-	if l == 0 {
-		return nil, nil
-	}
-
-	m := make(map[string]string, l)
-	for range l {
-		k, err := cboring.ReadTextString(r)
-		if err != nil {
-			return nil, err
-		}
-
-		v, err := cboring.ReadTextString(r)
-		if err != nil {
-			return nil, err
-		}
-
-		m[k] = v
-	}
-
-	return m, nil
-}
-
 // writeAnyMap writes a map of arbitrary values as a definite-length CBOR map.
 // Keys are written in sorted order. A nil or empty map is an empty map.
 func writeAnyMap(m map[string]any, w io.Writer) error {
