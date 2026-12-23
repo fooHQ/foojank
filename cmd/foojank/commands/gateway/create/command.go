@@ -23,36 +23,36 @@ func NewCommand() *cli.Command {
 		Flags: []cli.Flag{
 			&cli.StringFlag{
 				Name:  flags.Name,
-				Usage: "set gateway name",
+				Usage: "gateway name",
 			},
 			&cli.StringFlag{
 				Name:  flags.PublicKey,
-				Usage: "set gateway's public key",
+				Usage: "public key",
 			},
 			&cli.StringFlag{
 				Name:  flags.Description,
-				Usage: "set gateway description",
+				Usage: "gateway description",
 			},
 			&cli.StringSliceFlag{
 				Name:  flags.Variable,
-				Usage: "set configuration variable (format: key=value)",
+				Usage: "config key=value",
 			},
 			&cli.StringFlag{
 				Name:  flags.ServerURL,
-				Usage: "set server URL",
+				Usage: "server URL",
 			},
 			&cli.StringFlag{
 				Name:      flags.ServerCertificate,
-				Usage:     "set path to server's certificate",
+				Usage:     "server TLS certificate",
 				TakesFile: true,
 			},
 			&cli.StringFlag{
 				Name:  flags.Credential,
-				Usage: "set credential",
+				Usage: "credential name",
 			},
 			&cli.StringFlag{
 				Name:  flags.ConfigDir,
-				Usage: "set path to a configuration directory",
+				Usage: "configuration directory",
 			},
 		},
 		Before:          before,

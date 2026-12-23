@@ -20,24 +20,24 @@ func NewCommand() *cli.Command {
 	return &cli.Command{
 		Name:      "remove",
 		ArgsUsage: "<volume>:<file>...",
-		Usage:     "Remove file from a volume",
+		Usage:     "Remove files from a volume",
 		Flags: []cli.Flag{
 			&cli.StringFlag{
 				Name:  flags.ServerURL,
-				Usage: "set server URL",
+				Usage: "server URL",
 			},
 			&cli.StringFlag{
 				Name:      flags.ServerCertificate,
-				Usage:     "set path to server's certificate",
+				Usage:     "server TLS certificate",
 				TakesFile: true,
 			},
 			&cli.StringFlag{
 				Name:  flags.Credential,
-				Usage: "set credential",
+				Usage: "credential name",
 			},
 			&cli.StringFlag{
 				Name:  flags.ConfigDir,
-				Usage: "set path to a configuration directory",
+				Usage: "configuration directory",
 			},
 		},
 		Before:          before,

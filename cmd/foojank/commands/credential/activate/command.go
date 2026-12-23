@@ -17,11 +17,11 @@ import (
 func NewCommand() *cli.Command {
 	return &cli.Command{
 		Name:  "activate",
-		Usage: "Activate credential",
+		Usage: "Activate a credential",
 		Flags: []cli.Flag{
 			&cli.StringFlag{
 				Name:  flags.Token,
-				Usage: "set activation token",
+				Usage: "activation token",
 			},
 		},
 		Before:          before,

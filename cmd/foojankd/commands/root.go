@@ -16,7 +16,7 @@ import (
 func NewCommand() *cli.Command {
 	return &cli.Command{
 		Name:    "foojankd",
-		Usage:   "Daemon for Foojank C2 framework",
+		Usage:   "C2 daemon",
 		Version: foojank.Version(),
 		Commands: []*cli.Command{
 			account.NewCommand(),

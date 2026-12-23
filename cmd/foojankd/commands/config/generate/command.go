@@ -21,7 +21,7 @@ func NewCommand() *cli.Command {
 		Flags: []cli.Flag{
 			&cli.StringFlag{
 				Name:    flags.SystemAccount,
-				Usage:   "set system account",
+				Usage:   "system account name",
 				Sources: flags.Env(flags.SystemAccount),
 			},
 		},

@@ -18,15 +18,15 @@ func NewCommand() *cli.Command {
 	return &cli.Command{
 		Name:      "describe",
 		ArgsUsage: "<name>",
-		Usage:     "Describe profile",
+		Usage:     "Describe a profile",
 		Flags: []cli.Flag{
 			&cli.StringFlag{
 				Name:  flags.Format,
-				Usage: "set output format",
+				Usage: "output format (ascii, json)",
 			},
 			&cli.StringFlag{
 				Name:  flags.ConfigDir,
-				Usage: "set path to a configuration directory",
+				Usage: "configuration directory",
 			},
 		},
 		Before:          before,

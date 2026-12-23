@@ -23,7 +23,7 @@ func NewCommand() *cli.Command {
 		Flags: []cli.Flag{
 			&cli.StringFlag{
 				Name:      flags.File,
-				Usage:     "set path to an input file",
+				Usage:     "input file",
 				TakesFile: true,
 			},
 			&cli.BoolFlag{
@@ -32,7 +32,7 @@ func NewCommand() *cli.Command {
 			},
 			&cli.StringFlag{
 				Name:  flags.ConfigDir,
-				Usage: "set path to a configuration directory",
+				Usage: "configuration directory",
 			},
 		},
 		Before:          before,

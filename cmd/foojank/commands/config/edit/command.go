@@ -21,15 +21,15 @@ func NewCommand() *cli.Command {
 		Flags: []cli.Flag{
 			&cli.StringSliceFlag{
 				Name:  flags.Variable,
-				Usage: "set configuration option (format: key=value)",
+				Usage: "config key=value",
 			},
 			&cli.StringSliceFlag{
 				Name:  flags.WithoutVariable,
-				Usage: "unset configuration option (format: key)",
+				Usage: "config key to remove",
 			},
 			&cli.StringFlag{
 				Name:  flags.ConfigDir,
-				Usage: "set path to a configuration directory",
+				Usage: "configuration directory",
 			},
 		},
 		Before:          before,

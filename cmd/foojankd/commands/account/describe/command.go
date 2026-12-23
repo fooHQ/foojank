@@ -23,11 +23,11 @@ func NewCommand() *cli.Command {
 	return &cli.Command{
 		Name:      "describe",
 		ArgsUsage: "<name>",
-		Usage:     "Describe account",
+		Usage:     "Describe an account",
 		Flags: []cli.Flag{
 			&cli.StringFlag{
 				Name:  flags.Format,
-				Usage: "set output format",
+				Usage: "output format (ascii, json)",
 			},
 		},
 		Before:          before,
