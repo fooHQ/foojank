@@ -21,24 +21,24 @@ import (
 func NewCommand() *cli.Command {
 	return &cli.Command{
 		Name:  "create",
-		Usage: "Create account",
+		Usage: "Create an account",
 		Flags: []cli.Flag{
 			&cli.StringFlag{
 				Name:  flags.Name,
-				Usage: "set account name",
+				Usage: "account name",
 			},
 			&cli.StringFlag{
 				Name:  flags.Description,
-				Usage: "set account description",
+				Usage: "account description",
 			},
 			&cli.Int64Flag{
 				Name:  flags.JetStreamMemoryStorage,
-				Usage: "set JetStream memory storage limit in bytes (-1 unlimited, 0 disabled)",
+				Usage: "JetStream memory limit in bytes (-1 unlimited, 0 off)",
 				Value: jwt.NoLimit,
 			},
 			&cli.Int64Flag{
 				Name:  flags.JetStreamDiskStorage,
-				Usage: "set JetStream disk storage limit in bytes (-1 unlimited, 0 disabled)",
+				Usage: "JetStream disk limit in bytes (-1 unlimited, 0 off)",
 				Value: jwt.NoLimit,
 			},
 		},

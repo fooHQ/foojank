@@ -24,23 +24,23 @@ func NewCommand() *cli.Command {
 		Flags: []cli.Flag{
 			&cli.StringFlag{
 				Name:      flags.File,
-				Usage:     "set path to an input file",
+				Usage:     "input file",
 				TakesFile: true,
 			},
 			&cli.StringFlag{
 				Name:    flags.ServerURL,
-				Usage:   "set server URL",
+				Usage:   "server URL",
 				Sources: flags.Env(flags.ServerURL),
 			},
 			&cli.StringFlag{
 				Name:      flags.ServerCertificate,
-				Usage:     "set path to server's certificate",
+				Usage:     "server TLS certificate",
 				TakesFile: true,
 				Sources:   flags.Env(flags.ServerCertificate),
 			},
 			&cli.StringFlag{
 				Name:    flags.Account,
-				Usage:   "set account",
+				Usage:   "account name",
 				Sources: flags.Env(flags.Account),
 			},
 		},

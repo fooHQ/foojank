@@ -19,22 +19,22 @@ func NewCommand() *cli.Command {
 	return &cli.Command{
 		Name:      "push",
 		ArgsUsage: "<name>",
-		Usage:     "Push account",
+		Usage:     "Push an account to the server",
 		Flags: []cli.Flag{
 			&cli.StringFlag{
 				Name:    flags.ServerURL,
-				Usage:   "set server URL",
+				Usage:   "server URL",
 				Sources: flags.Env(flags.ServerURL),
 			},
 			&cli.StringFlag{
 				Name:      flags.ServerCertificate,
-				Usage:     "set path to server's certificate",
+				Usage:     "server TLS certificate",
 				TakesFile: true,
 				Sources:   flags.Env(flags.ServerCertificate),
 			},
 			&cli.StringFlag{
 				Name:    flags.SystemAccount,
-				Usage:   "set system account",
+				Usage:   "system account name",
 				Sources: flags.Env(flags.SystemAccount),
 			},
 		},

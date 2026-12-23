@@ -24,42 +24,42 @@ func NewCommand() *cli.Command {
 		Flags: []cli.Flag{
 			&cli.StringFlag{
 				Name:  flags.Name,
-				Usage: "set user name",
+				Usage: "user name",
 			},
 			&cli.StringFlag{
 				Name:  flags.PublicKey,
-				Usage: "set user's public key",
+				Usage: "public key",
 			},
 			&cli.StringFlag{
 				Name:  flags.Description,
-				Usage: "set user description",
+				Usage: "user description",
 			},
 			&cli.StringFlag{
 				Name:  flags.Role,
-				Usage: "set user's privileges from a role",
+				Usage: "copy privileges from a role",
 			},
 			&cli.StringSliceFlag{
 				Name:  flags.Privilege,
-				Usage: "set user's privileges",
+				Usage: "privilege to grant",
 			},
 			&cli.StringSliceFlag{
 				Name:  flags.WithoutPrivilege,
-				Usage: "remove a privilege",
+				Usage: "privilege to remove",
 			},
 			&cli.StringFlag{
 				Name:    flags.ServerURL,
-				Usage:   "set server URL",
+				Usage:   "server URL",
 				Sources: flags.Env(flags.ServerURL),
 			},
 			&cli.StringFlag{
 				Name:      flags.ServerCertificate,
-				Usage:     "set path to server's certificate",
+				Usage:     "server TLS certificate",
 				TakesFile: true,
 				Sources:   flags.Env(flags.ServerCertificate),
 			},
 			&cli.StringFlag{
 				Name:    flags.Account,
-				Usage:   "set account",
+				Usage:   "account name",
 				Sources: flags.Env(flags.Account),
 			},
 		},

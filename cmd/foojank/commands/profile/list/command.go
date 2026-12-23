@@ -16,15 +16,15 @@ import (
 func NewCommand() *cli.Command {
 	return &cli.Command{
 		Name:  "list",
-		Usage: "List profiles or their details",
+		Usage: "List profiles",
 		Flags: []cli.Flag{
 			&cli.StringFlag{
 				Name:  flags.Format,
-				Usage: "set output format",
+				Usage: "output format (ascii, json)",
 			},
 			&cli.StringFlag{
 				Name:  flags.ConfigDir,
-				Usage: "set path to a configuration directory",
+				Usage: "configuration directory",
 			},
 		},
 		Before:          before,

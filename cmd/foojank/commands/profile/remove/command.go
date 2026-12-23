@@ -18,11 +18,11 @@ func NewCommand() *cli.Command {
 	return &cli.Command{
 		Name:      "remove",
 		ArgsUsage: "<name>",
-		Usage:     "Remove profile",
+		Usage:     "Remove a profile",
 		Flags: []cli.Flag{
 			&cli.StringFlag{
 				Name:  flags.ConfigDir,
-				Usage: "set path to a configuration directory",
+				Usage: "configuration directory",
 			},
 		},
 		Before:          before,

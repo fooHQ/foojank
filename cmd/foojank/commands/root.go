@@ -22,7 +22,7 @@ import (
 func NewCommand() *cli.Command {
 	return &cli.Command{
 		Name:    "foojank",
-		Usage:   "Command and control framework",
+		Usage:   "C2 client",
 		Version: foojank.Version(),
 		Flags: []cli.Flag{
 			&cli.BoolFlag{

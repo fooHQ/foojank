@@ -19,31 +19,31 @@ func NewCommand() *cli.Command {
 	return &cli.Command{
 		Name:      "edit",
 		ArgsUsage: "<name>",
-		Usage:     "Edit profile",
+		Usage:     "Edit a profile",
 		Flags: []cli.Flag{
 			&cli.StringFlag{
 				Name:  flags.Name,
-				Usage: "set new name",
+				Usage: "new profile name",
 			},
 			&cli.StringFlag{
 				Name:  flags.Os,
-				Usage: "set OS variable",
+				Usage: "operating system",
 			},
 			&cli.StringFlag{
 				Name:  flags.Arch,
-				Usage: "set ARCH variable",
+				Usage: "architecture",
 			},
 			&cli.StringSliceFlag{
 				Name:  flags.Variable,
-				Usage: "set config variable (format: key=value)",
+				Usage: "config key=value",
 			},
 			&cli.StringSliceFlag{
 				Name:  flags.WithoutVariable,
-				Usage: "unset config variable (format: key)",
+				Usage: "config key to remove",
 			},
 			&cli.StringFlag{
 				Name:  flags.ConfigDir,
-				Usage: "set path to a configuration directory",
+				Usage: "configuration directory",
 			},
 		},
 		Before:          before,

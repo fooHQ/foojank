@@ -26,52 +26,52 @@ func NewCommand() *cli.Command {
 		Flags: []cli.Flag{
 			&cli.StringFlag{
 				Name:  flags.Name,
-				Usage: "set agent name",
+				Usage: "agent name",
 			},
 			&cli.StringFlag{
 				Name:  flags.Description,
-				Usage: "set agent description",
+				Usage: "agent description",
 			},
 			&cli.StringFlag{
 				Name:  flags.Gateway,
-				Usage: "set agent's gateway",
+				Usage: "gateway name",
 			},
 			&cli.StringFlag{
 				Name:  flags.Profile,
-				Usage: "set a profile to use",
+				Usage: "profile name",
 			},
 			&cli.StringFlag{
 				Name:  flags.Os,
-				Usage: "set target operating system",
+				Usage: "target OS",
 			},
 			&cli.StringFlag{
 				Name:  flags.Arch,
-				Usage: "set target architecture",
+				Usage: "target architecture",
 			},
 			&cli.StringSliceFlag{
 				Name:  flags.Variable,
-				Usage: "set config variable (format: key=value)",
+				Usage: "config key=value",
 			},
 			&cli.StringSliceFlag{
 				Name:  flags.WithoutVariable,
-				Usage: "unset config variable (format: key)",
+				Usage: "config key to remove",
 			},
 			&cli.StringFlag{
 				Name:  flags.ServerURL,
-				Usage: "set server URL",
+				Usage: "server URL",
 			},
 			&cli.StringFlag{
 				Name:      flags.ServerCertificate,
-				Usage:     "set path to server's certificate",
+				Usage:     "server TLS certificate",
 				TakesFile: true,
 			},
 			&cli.StringFlag{
 				Name:  flags.Credential,
-				Usage: "set credential",
+				Usage: "credential name",
 			},
 			&cli.StringFlag{
 				Name:  flags.ConfigDir,
-				Usage: "set path to a configuration directory",
+				Usage: "configuration directory",
 			},
 		},
 		Before:          before,

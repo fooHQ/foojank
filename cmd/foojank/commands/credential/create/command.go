@@ -19,11 +19,11 @@ import (
 func NewCommand() *cli.Command {
 	return &cli.Command{
 		Name:  "create",
-		Usage: "Create credential",
+		Usage: "Create a credential",
 		Flags: []cli.Flag{
 			&cli.StringFlag{
 				Name:  flags.Name,
-				Usage: "set credential name",
+				Usage: "credential name",
 			},
 		},
 		Before:          before,

@@ -18,27 +18,27 @@ import (
 func NewCommand() *cli.Command {
 	return &cli.Command{
 		Name:  "create",
-		Usage: "Create profile",
+		Usage: "Create a profile",
 		Flags: []cli.Flag{
 			&cli.StringFlag{
 				Name:  flags.Name,
-				Usage: "set profile name",
+				Usage: "profile name",
 			},
 			&cli.StringFlag{
 				Name:  flags.Os,
-				Usage: "set OS variable",
+				Usage: "operating system",
 			},
 			&cli.StringFlag{
 				Name:  flags.Arch,
-				Usage: "set ARCH variable",
+				Usage: "architecture",
 			},
 			&cli.StringSliceFlag{
 				Name:  flags.Variable,
-				Usage: "set config variable (format: key=value)",
+				Usage: "config key=value",
 			},
 			&cli.StringFlag{
 				Name:  flags.ConfigDir,
-				Usage: "set path to a configuration directory",
+				Usage: "configuration directory",
 			},
 		},
 		Before:          before,

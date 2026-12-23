@@ -20,11 +20,11 @@ func NewCommand() *cli.Command {
 		Flags: []cli.Flag{
 			&cli.StringFlag{
 				Name:  flags.Format,
-				Usage: "set output format",
+				Usage: "output format (ascii, json)",
 			},
 			&cli.StringFlag{
 				Name:  flags.ConfigDir,
-				Usage: "set path to a configuration directory",
+				Usage: "configuration directory",
 			},
 		},
 		Before:          before,
@@ -59,23 +59,23 @@ func action(ctx context.Context, _ *cli.Command) error {
 	opts := []any{
 		&cli.StringFlag{
 			Name:  flags.ServerURL,
-			Usage: "Server URL",
+			Usage: "server URL",
 		},
 		&cli.StringFlag{
 			Name:  flags.ServerCertificate,
-			Usage: "Path to server's certificate",
+			Usage: "server TLS certificate",
 		},
 		&cli.StringFlag{
 			Name:  flags.Credential,
-			Usage: "Credential to use for authentication",
+			Usage: "credential name",
 		},
 		&cli.StringFlag{
 			Name:  flags.Format,
-			Usage: "Output format (ascii, json)",
+			Usage: "output format (ascii, json)",
 		},
 		&cli.BoolFlag{
 			Name:  flags.NoColor,
-			Usage: "Color output",
+			Usage: "disable color output",
 		},
 	}
 
