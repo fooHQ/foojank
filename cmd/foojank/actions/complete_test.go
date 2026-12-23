@@ -18,11 +18,10 @@ func TestCompleteJobUsage(t *testing.T) {
 	defined := map[string]protodaemon.AgentCommand{
 		"ls": {
 			Description: "List a directory",
-			Flags: map[string]protodaemon.AgentCommandFlag{
-				"all":       {Description: "Include hidden entries"},
-				"recursive": {Description: "Recurse into directories"},
-				"v":         {Description: "Verbose"},
-				"agent":     {Description: "Select an agent"},
+			Arguments: []protodaemon.AgentArgument{
+				{Name: "all", Type: "bool"},
+				{Name: "path", Type: "string", Required: true},
+				{Name: "recursive", Type: "bool"},
 			},
 		},
 		"ps": {
@@ -58,19 +57,19 @@ func TestCompleteJobUsage(t *testing.T) {
 			want: "--variable:set environment variable (format: key=value)\n",
 		},
 		{
-			name: "command flags after the command name",
+			name: "command arguments after the command name",
 			args: []string{"create", "--agent", "bot", "ls", "--generate-shell-completion"},
-			want: "--agent:Select an agent\n--all:Include hidden entries\n--recursive:Recurse into directories\n-v:Verbose\n",
+			want: "all:bool\npath:string, required\nrecursive:bool\n",
 		},
 		{
-			name: "command flag prefix",
-			args: []string{"create", "--agent", "bot", "ls", "--re", "--generate-shell-completion"},
-			want: "--recursive:Recurse into directories\n",
+			name: "argument prefix",
+			args: []string{"create", "--agent", "bot", "ls", "re", "--generate-shell-completion"},
+			want: "recursive:bool\n",
 		},
 		{
-			name: "command flag prefix excludes cli flags",
-			args: []string{"create", "--agent", "bot", "ls", "--a", "--generate-shell-completion"},
-			want: "--agent:Select an agent\n--all:Include hidden entries\n",
+			name: "argument prefix excludes cli flags",
+			args: []string{"create", "--agent", "bot", "ls", "a", "--generate-shell-completion"},
+			want: "all:bool\n",
 		},
 		{
 			name: "--variable before the command suggests no values",
@@ -88,7 +87,7 @@ func TestCompleteJobUsage(t *testing.T) {
 			want: "",
 		},
 		{
-			name:     "missing command definition prints no flags",
+			name:     "missing command definition prints no arguments",
 			args:     []string{"create", "--agent", "bot", "ls", "--generate-shell-completion"},
 			commands: listErr,
 			want:     "",

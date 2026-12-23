@@ -108,7 +108,7 @@ func CompleteCommandName(ctx context.Context, c *cli.Command) {
 // CompleteJobUsage completes the command usage.
 // Before a command name is present, it completes command names for the agent
 // selected by --agent. After a command name is present, it completes that
-// command's flags.
+// command's arguments.
 func CompleteJobUsage(ctx context.Context, c *cli.Command) {
 	ctx, cancel := completionContext(ctx)
 	defer cancel()
@@ -152,7 +152,7 @@ func completeJobUsage(
 	if !ok {
 		return
 	}
-	printCommandFlagCompletions(c, token, command.Flags)
+	printCommandArgumentCompletions(c, token, commandName, command.Arguments)
 }
 
 // jobCommandName returns the job command name from positional arguments.
@@ -167,25 +167,22 @@ func jobCommandName(c *cli.Command) string {
 	return ""
 }
 
-func printCommandFlagCompletions(c *cli.Command, token string, flags map[string]protodaemon.AgentCommandFlag) {
-	cur := ""
+func printCommandArgumentCompletions(c *cli.Command, token, commandName string, args []protodaemon.AgentArgument) {
 	if strings.HasPrefix(token, "-") {
-		cur = strings.TrimLeft(token, "-")
+		return
 	}
 
-	lines := make([]string, 0, len(flags))
-	for name, flag := range flags {
-		nDashes := 2
-		if len(name) == 1 {
-			nDashes = 1
-		}
-		if strings.HasPrefix(token, "--") && nDashes == 1 {
+	cur := token
+	if token == commandName {
+		cur = ""
+	}
+
+	lines := make([]string, 0, len(args))
+	for _, arg := range args {
+		if cur != "" && (!strings.HasPrefix(arg.Name, cur) || cur == arg.Name) {
 			continue
 		}
-		if cur != "" && (!strings.HasPrefix(name, cur) || cur == name) {
-			continue
-		}
-		line := completionLine(strings.Repeat("-", nDashes)+name, flag.Description)
+		line := completionLine(arg.Name, argumentDescription(arg))
 		if line == "" {
 			continue
 		}
@@ -193,6 +190,24 @@ func printCommandFlagCompletions(c *cli.Command, token string, flags map[string]
 	}
 	sort.Strings(lines)
 	printCompletionLines(c, "", lines)
+}
+
+func argumentDescription(arg protodaemon.AgentArgument) string {
+	detail := arg.Type
+	if arg.Required {
+		if detail != "" {
+			detail += ", required"
+		} else {
+			detail = "required"
+		}
+	}
+	if arg.Description == "" {
+		return detail
+	}
+	if detail == "" {
+		return arg.Description
+	}
+	return arg.Description + " (" + detail + ")"
 }
 
 func completeName(ctx context.Context, c *cli.Command, list func(context.Context) ([]string, error)) {
@@ -212,7 +227,7 @@ func completeName(ctx context.Context, c *cli.Command, list func(context.Context
 
 // CompleteFlags is a ShellComplete func for commands that have no positional
 // name argument. It emits flag suggestions and values for --agent, --gateway,
-// --profile, --credential, --role, and --format.
+// --credential, --role, and --format.
 func CompleteFlags(ctx context.Context, c *cli.Command) {
 	ctx, cancel := completionContext(ctx)
 	defer cancel()
@@ -272,8 +287,6 @@ func flagValueCompleter(c *cli.Command, token string) (list func(context.Context
 		list = listAgentNames
 	case flags.Gateway:
 		list = listGatewayNames
-	case flags.Profile:
-		list = listProfileNames
 	case flags.Credential:
 		list = listCredentialNames
 	case flags.Role:
