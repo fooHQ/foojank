@@ -1,4 +1,4 @@
-package foojankd
+package daemon
 
 import (
 	"context"

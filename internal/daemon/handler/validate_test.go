@@ -6,8 +6,8 @@ import (
 	"github.com/nats-io/nkeys"
 	"github.com/stretchr/testify/require"
 
+	"github.com/foohq/foojank/internal/daemon/handler"
 	"github.com/foohq/foojank/internal/directory"
-	"github.com/foohq/foojank/internal/foojankd/handler"
 	protodaemon "github.com/foohq/foojank/proto/daemon"
 )
 
@@ -277,13 +277,19 @@ func TestValidateGetCommandRequest(t *testing.T) {
 	err = handler.ValidateGetCommandRequest(protodaemon.GetCommandRequest{Name: "ls"})
 	require.EqualError(t, err, "ref is required")
 
-	err = handler.ValidateGetCommandRequest(protodaemon.GetCommandRequest{AgentRef: "bad name", Name: "ls"})
+	err = handler.ValidateGetCommandRequest(protodaemon.GetCommandRequest{
+		AgentRef: "bad name",
+		Name:     "ls",
+	})
 	require.ErrorIs(t, err, directory.ErrNameInvalid)
 
 	err = handler.ValidateGetCommandRequest(protodaemon.GetCommandRequest{AgentRef: "agent"})
 	require.EqualError(t, err, "name is required")
 
-	err = handler.ValidateGetCommandRequest(protodaemon.GetCommandRequest{AgentRef: "agent", Name: "bad name"})
+	err = handler.ValidateGetCommandRequest(protodaemon.GetCommandRequest{
+		AgentRef: "agent",
+		Name:     "bad name",
+	})
 	require.ErrorIs(t, err, directory.ErrNameInvalid)
 }
 
@@ -342,7 +348,10 @@ func TestValidateCreateGatewayRequest(t *testing.T) {
 	}{
 		{
 			name: "valid",
-			req:  protodaemon.CreateGatewayRequest{PublicKey: id, Name: "gw1"},
+			req: protodaemon.CreateGatewayRequest{
+				PublicKey: id,
+				Name:      "gw1",
+			},
 		},
 		{
 			name: "invalid gateway id",
@@ -401,7 +410,10 @@ func TestValidateCreateAdapterRequest(t *testing.T) {
 	}{
 		{
 			name: "valid",
-			req:  protodaemon.CreateAdapterRequest{Name: "http", GatewayRef: "gw1"},
+			req: protodaemon.CreateAdapterRequest{
+				Name:       "http",
+				GatewayRef: "gw1",
+			},
 		},
 		{
 			name:    "empty name",
@@ -650,7 +662,10 @@ func TestValidateDeleteJobRequest(t *testing.T) {
 }
 
 func TestValidateGetJobOutputRequest(t *testing.T) {
-	err := handler.ValidateGetJobOutputRequest(protodaemon.GetJobOutputRequest{JobRef: "job1", Offset: 12})
+	err := handler.ValidateGetJobOutputRequest(protodaemon.GetJobOutputRequest{
+		JobRef: "job1",
+		Offset: 12,
+	})
 	require.NoError(t, err)
 
 	err = handler.ValidateGetJobOutputRequest(protodaemon.GetJobOutputRequest{})
