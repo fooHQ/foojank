@@ -13,11 +13,11 @@ import (
 	"github.com/foohq/foojank/cmd/foojankd/flags"
 	"github.com/foohq/foojank/internal/authdir"
 	"github.com/foohq/foojank/internal/config"
+	"github.com/foohq/foojank/internal/daemon"
+	"github.com/foohq/foojank/internal/daemon/consumer"
+	"github.com/foohq/foojank/internal/daemon/handler"
+	"github.com/foohq/foojank/internal/daemon/publisher"
 	"github.com/foohq/foojank/internal/directory"
-	"github.com/foohq/foojank/internal/foojankd"
-	"github.com/foohq/foojank/internal/foojankd/consumer"
-	"github.com/foohq/foojank/internal/foojankd/handler"
-	"github.com/foohq/foojank/internal/foojankd/publisher"
 )
 
 func NewCommand() *cli.Command {
@@ -125,7 +125,7 @@ func action(ctx context.Context, c *cli.Command) error {
 		return err
 	}
 
-	err = foojankd.New(logger, foojankd.Config{
+	err = daemon.New(logger, daemon.Config{
 		Consumer: consumer.New(logger, consumer.Config{
 			Connection: srv.Conn(),
 		}),
