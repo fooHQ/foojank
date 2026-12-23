@@ -18,7 +18,7 @@ type Agent struct {
 	Arch        string
 	JWT         string
 	Key         string
-	Extra       map[string]string
+	Extra       map[string]any
 	Commands    map[string]AgentCommand
 	CreatedAt   int64
 }
@@ -50,7 +50,7 @@ func (m *Agent) MarshalCbor(w io.Writer) error {
 		}
 	}
 
-	err = writeStringMap(m.Extra, w)
+	err = writeAnyMap(m.Extra, w)
 	if err != nil {
 		return err
 	}
@@ -94,7 +94,7 @@ func (m *Agent) UnmarshalCbor(r io.Reader) error {
 		*f = s
 	}
 
-	extra, err := readStringMap(r)
+	extra, err := readAnyMap(r)
 	if err != nil {
 		return err
 	}
@@ -119,14 +119,12 @@ func (m *Agent) UnmarshalCbor(r io.Reader) error {
 // AgentCommand is a command an agent exposes.
 type AgentCommand struct {
 	Description string
-	Flags       map[string]AgentCommandFlag
-	Environment map[string]AgentCommandVar
+	Arguments   []AgentArgument
 }
 
-// MarshalCbor encodes the command as a CBOR array:
-// [description, flags, environment].
+// MarshalCbor encodes the command as a CBOR array: [description, arguments].
 func (m *AgentCommand) MarshalCbor(w io.Writer) error {
-	err := cboring.WriteArrayLength(3, w)
+	err := cboring.WriteArrayLength(2, w)
 	if err != nil {
 		return err
 	}
@@ -136,12 +134,7 @@ func (m *AgentCommand) MarshalCbor(w io.Writer) error {
 		return err
 	}
 
-	err = writeSortedMap(m.Flags, (*AgentCommandFlag).MarshalCbor, w)
-	if err != nil {
-		return err
-	}
-
-	return writeSortedMap(m.Environment, (*AgentCommandVar).MarshalCbor, w)
+	return writeAgentArguments(m.Arguments, w)
 }
 
 // UnmarshalCbor decodes the command from its CBOR representation.
@@ -150,7 +143,7 @@ func (m *AgentCommand) UnmarshalCbor(r io.Reader) error {
 	if err != nil {
 		return err
 	}
-	if l != 3 {
+	if l != 2 {
 		return errors.New("invalid message array length")
 	}
 
@@ -159,38 +152,34 @@ func (m *AgentCommand) UnmarshalCbor(r io.Reader) error {
 		return err
 	}
 
-	flags, err := readSortedMap((*AgentCommandFlag).UnmarshalCbor, r)
-	if err != nil {
-		return err
-	}
-
-	environment, err := readSortedMap((*AgentCommandVar).UnmarshalCbor, r)
+	arguments, err := readAgentArguments(r)
 	if err != nil {
 		return err
 	}
 
 	m.Description = description
-	m.Flags = flags
-	m.Environment = environment
+	m.Arguments = arguments
 
 	return nil
 }
 
-// AgentCommandFlag is a flag accepted by an agent command.
-type AgentCommandFlag struct {
+// AgentArgument is an argument accepted by an agent command.
+type AgentArgument struct {
+	Name        string
 	Description string
-	Default     string
+	Type        string
 	Required    bool
 }
 
-// MarshalCbor encodes the flag as a CBOR array: [description, default, required].
-func (m *AgentCommandFlag) MarshalCbor(w io.Writer) error {
-	err := cboring.WriteArrayLength(3, w)
+// MarshalCbor encodes the argument as a CBOR array:
+// [name, description, type, required].
+func (m *AgentArgument) MarshalCbor(w io.Writer) error {
+	err := cboring.WriteArrayLength(4, w)
 	if err != nil {
 		return err
 	}
 
-	for _, s := range []string{m.Description, m.Default} {
+	for _, s := range []string{m.Name, m.Description, m.Type} {
 		err := cboring.WriteTextString(s, w)
 		if err != nil {
 			return err
@@ -200,17 +189,17 @@ func (m *AgentCommandFlag) MarshalCbor(w io.Writer) error {
 	return cboring.WriteBoolean(m.Required, w)
 }
 
-// UnmarshalCbor decodes the flag from its CBOR representation.
-func (m *AgentCommandFlag) UnmarshalCbor(r io.Reader) error {
+// UnmarshalCbor decodes the argument from its CBOR representation.
+func (m *AgentArgument) UnmarshalCbor(r io.Reader) error {
 	l, err := cboring.ReadArrayLength(r)
 	if err != nil {
 		return err
 	}
-	if l != 3 {
+	if l != 4 {
 		return errors.New("invalid message array length")
 	}
 
-	for _, f := range []*string{&m.Description, &m.Default} {
+	for _, f := range []*string{&m.Name, &m.Description, &m.Type} {
 		s, err := cboring.ReadTextString(r)
 		if err != nil {
 			return err
@@ -227,21 +216,15 @@ func (m *AgentCommandFlag) UnmarshalCbor(r io.Reader) error {
 	return nil
 }
 
-// AgentCommandVar is an environment variable for an agent command.
-type AgentCommandVar struct {
-	Value       string
-	Description string
-}
-
-// MarshalCbor encodes the variable as a CBOR array: [value, description].
-func (m *AgentCommandVar) MarshalCbor(w io.Writer) error {
-	err := cboring.WriteArrayLength(2, w)
+// writeAgentArguments writes arguments as a definite-length CBOR array.
+func writeAgentArguments(args []AgentArgument, w io.Writer) error {
+	err := cboring.WriteArrayLength(uint64(len(args)), w)
 	if err != nil {
 		return err
 	}
 
-	for _, s := range []string{m.Value, m.Description} {
-		err := cboring.WriteTextString(s, w)
+	for i := range args {
+		err := args[i].MarshalCbor(w)
 		if err != nil {
 			return err
 		}
@@ -250,25 +233,27 @@ func (m *AgentCommandVar) MarshalCbor(w io.Writer) error {
 	return nil
 }
 
-// UnmarshalCbor decodes the variable from its CBOR representation.
-func (m *AgentCommandVar) UnmarshalCbor(r io.Reader) error {
+// readAgentArguments reads a definite-length CBOR array of arguments. An empty
+// array is decoded as a nil slice.
+func readAgentArguments(r io.Reader) ([]AgentArgument, error) {
 	l, err := cboring.ReadArrayLength(r)
 	if err != nil {
-		return err
-	}
-	if l != 2 {
-		return errors.New("invalid message array length")
+		return nil, err
 	}
 
-	for _, f := range []*string{&m.Value, &m.Description} {
-		s, err := cboring.ReadTextString(r)
+	if l == 0 {
+		return nil, nil
+	}
+
+	args := make([]AgentArgument, l)
+	for i := range args {
+		err := args[i].UnmarshalCbor(r)
 		if err != nil {
-			return err
+			return nil, err
 		}
-		*f = s
 	}
 
-	return nil
+	return args, nil
 }
 
 // writeSortedMap writes a map as a definite-length CBOR map. Keys are written

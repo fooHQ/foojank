@@ -14,7 +14,7 @@ type CreateAgentRequest struct {
 	GatewayRef  string
 	OS          string
 	Arch        string
-	Extra       map[string]string
+	Extra       map[string]any
 	Commands    map[string]AgentCommand
 }
 
@@ -33,7 +33,7 @@ func (m *CreateAgentRequest) MarshalCbor(w io.Writer) error {
 		}
 	}
 
-	err = writeStringMap(m.Extra, w)
+	err = writeAnyMap(m.Extra, w)
 	if err != nil {
 		return err
 	}
@@ -59,7 +59,7 @@ func (m *CreateAgentRequest) UnmarshalCbor(r io.Reader) error {
 		*f = s
 	}
 
-	extra, err := readStringMap(r)
+	extra, err := readAnyMap(r)
 	if err != nil {
 		return err
 	}

@@ -29,29 +29,20 @@ func TestMarshalUnmarshal(t *testing.T) {
 			ID:   "UDUMMYGATEWAYPUBLICKEY",
 			Name: "gw1",
 		},
-		OS:    "linux",
-		Arch:  "amd64",
-		JWT:   "header.payload.sig",
-		Key:   "SUDUMMYAGENTSEED",
-		Extra: map[string]string{"key1": "val1", "key2": "val2"},
+		OS:   "linux",
+		Arch: "amd64",
+		JWT:  "header.payload.sig",
+		Key:  "SUDUMMYAGENTSEED",
+		Extra: map[string]any{
+			"key1": "val1",
+			"key2": "val2",
+		},
 		Commands: map[string]daemon.AgentCommand{
 			"ls": {
 				Description: "List a directory",
-				Flags: map[string]daemon.AgentCommandFlag{
-					"all": {
-						Description: "Include hidden entries",
-					},
-					"recursive": {
-						Description: "Recurse into directories",
-						Default:     "false",
-						Required:    true,
-					},
-				},
-				Environment: map[string]daemon.AgentCommandVar{
-					"DEPTH": {
-						Value:       "2",
-						Description: "Max recursion depth",
-					},
+				Arguments: []daemon.AgentArgument{
+					{Name: "path", Type: "string", Required: true},
+					{Name: "all", Type: "bool"},
 				},
 			},
 		},
@@ -236,8 +227,13 @@ func TestMarshalUnmarshal(t *testing.T) {
 				GatewayRef:  "gw1",
 				OS:          "linux",
 				Arch:        "amd64",
-				Extra:       map[string]string{"key1": "val1", "key2": "val2"},
-				Commands:    testAgent.Commands,
+				Extra: map[string]any{
+					"key1":    "val1",
+					"key2":    "val2",
+					"count":   int64(2),
+					"enabled": true,
+				},
+				Commands: testAgent.Commands,
 			},
 			want: daemon.CreateAgentRequest{
 				Name:        "web",
@@ -245,14 +241,19 @@ func TestMarshalUnmarshal(t *testing.T) {
 				GatewayRef:  "gw1",
 				OS:          "linux",
 				Arch:        "amd64",
-				Extra:       map[string]string{"key1": "val1", "key2": "val2"},
-				Commands:    testAgent.Commands,
+				Extra: map[string]any{
+					"key1":    "val1",
+					"key2":    "val2",
+					"count":   int64(2),
+					"enabled": true,
+				},
+				Commands: testAgent.Commands,
 			},
 		},
 		{
 			name: "CreateAgentRequest with empty fields",
 			input: daemon.CreateAgentRequest{
-				Extra:    map[string]string{},
+				Extra:    map[string]any{},
 				Commands: map[string]daemon.AgentCommand{},
 			},
 			want: daemon.CreateAgentRequest{},
@@ -289,6 +290,46 @@ func TestMarshalUnmarshal(t *testing.T) {
 			name:  "GetAgentResponse with error",
 			input: daemon.GetAgentResponse{Error: testError},
 			want:  daemon.GetAgentResponse{Error: testError},
+		},
+		{
+			name: "GetAgentResponse with extra values",
+			input: daemon.GetAgentResponse{
+				Agent: daemon.Agent{
+					Extra: map[string]any{
+						"blob":     []byte{0x01, 0x02},
+						"count":    int64(2),
+						"enabled":  true,
+						"endpoint": "https://example.test",
+						"extra":    map[string]any{"region": "us"},
+						"note":     nil,
+						"ratio":    1.5,
+						"tags":     []any{"a", "b"},
+					},
+				},
+			},
+			want: daemon.GetAgentResponse{
+				Agent: daemon.Agent{
+					Extra: map[string]any{
+						"blob":     []byte{0x01, 0x02},
+						"count":    int64(2),
+						"enabled":  true,
+						"endpoint": "https://example.test",
+						"extra":    map[string]any{"region": "us"},
+						"note":     nil,
+						"ratio":    1.5,
+						"tags":     []any{"a", "b"},
+					},
+				},
+			},
+		},
+		{
+			name: "GetAgentResponse with empty extra",
+			input: daemon.GetAgentResponse{
+				Agent: daemon.Agent{
+					Extra: map[string]any{},
+				},
+			},
+			want: daemon.GetAgentResponse{},
 		},
 		{
 			name:  "ListAgentsRequest",
@@ -1343,6 +1384,20 @@ func TestDeleteAdapterSubject(t *testing.T) {
 func TestAdapterConfigUnsupportedValue(t *testing.T) {
 	_, err := daemon.Marshal(daemon.CreateAdapterRequest{
 		Config: map[string]any{"bad": struct{}{}},
+	})
+	require.Error(t, err)
+}
+
+func TestAgentExtraUnsupportedValue(t *testing.T) {
+	_, err := daemon.Marshal(daemon.GetAgentResponse{
+		Agent: daemon.Agent{
+			Extra: map[string]any{"bad": struct{}{}},
+		},
+	})
+	require.Error(t, err)
+
+	_, err = daemon.Marshal(daemon.CreateAgentRequest{
+		Extra: map[string]any{"bad": struct{}{}},
 	})
 	require.Error(t, err)
 }

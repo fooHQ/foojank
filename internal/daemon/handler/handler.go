@@ -485,8 +485,10 @@ func (h *Handler) CreateAgent(ctx context.Context, params map[string]string, req
 		}
 	}
 
-	extra := make(map[string]string, len(gateway.Extra)+len(req.Extra))
-	maps.Copy(extra, gateway.Extra)
+	extra := make(map[string]any, len(gateway.Extra)+len(req.Extra))
+	for k, v := range gateway.Extra {
+		extra[k] = v
+	}
 	maps.Copy(extra, req.Extra)
 
 	user, err := auth.GenerateUser(agentName)
@@ -573,9 +575,9 @@ func (h *Handler) CreateAgent(ctx context.Context, params map[string]string, req
 		}
 	}
 
-	// Merge all properties together.
+	// Merge gateway-provided environment into the stored extra values.
 	if agent.Config.Extra == nil {
-		agent.Config.Extra = make(map[string]string)
+		agent.Config.Extra = make(map[string]any)
 	}
 	maps.Copy(agent.Config.Extra, resp.Env)
 
@@ -1446,27 +1448,9 @@ func match(route, subject string) (map[string]string, bool) {
 func copyProtoCommands(in map[string]protodaemon.AgentCommand) map[string]directory.AgentCommand {
 	out := make(map[string]directory.AgentCommand, len(in))
 	for name, command := range in {
-		flags := make(map[string]directory.AgentCommandFlag, len(command.Flags))
-		for flagName, flag := range command.Flags {
-			flags[flagName] = directory.AgentCommandFlag{
-				Description: flag.Description,
-				Default:     flag.Default,
-				Required:    flag.Required,
-			}
-		}
-
-		env := make(map[string]directory.AgentCommandVar, len(command.Environment))
-		for envName, variable := range command.Environment {
-			env[envName] = directory.AgentCommandVar{
-				Value:       variable.Value,
-				Description: variable.Description,
-			}
-		}
-
 		out[name] = directory.AgentCommand{
 			Description: command.Description,
-			Flags:       flags,
-			Environment: env,
+			Arguments:   copyProtoArguments(command.Arguments),
 		}
 	}
 	return out
@@ -1475,27 +1459,41 @@ func copyProtoCommands(in map[string]protodaemon.AgentCommand) map[string]direct
 func copyDirectoryCommands(in map[string]directory.AgentCommand) map[string]protodaemon.AgentCommand {
 	out := make(map[string]protodaemon.AgentCommand, len(in))
 	for name, command := range in {
-		flags := make(map[string]protodaemon.AgentCommandFlag, len(command.Flags))
-		for flagName, flag := range command.Flags {
-			flags[flagName] = protodaemon.AgentCommandFlag{
-				Description: flag.Description,
-				Default:     flag.Default,
-				Required:    flag.Required,
-			}
-		}
-
-		env := make(map[string]protodaemon.AgentCommandVar, len(command.Environment))
-		for envName, variable := range command.Environment {
-			env[envName] = protodaemon.AgentCommandVar{
-				Value:       variable.Value,
-				Description: variable.Description,
-			}
-		}
-
 		out[name] = protodaemon.AgentCommand{
 			Description: command.Description,
-			Flags:       flags,
-			Environment: env,
+			Arguments:   copyDirectoryArguments(command.Arguments),
+		}
+	}
+	return out
+}
+
+func copyProtoArguments(in []protodaemon.AgentArgument) []directory.AgentArgument {
+	if len(in) == 0 {
+		return nil
+	}
+	out := make([]directory.AgentArgument, len(in))
+	for i, arg := range in {
+		out[i] = directory.AgentArgument{
+			Name:        arg.Name,
+			Description: arg.Description,
+			Type:        arg.Type,
+			Required:    arg.Required,
+		}
+	}
+	return out
+}
+
+func copyDirectoryArguments(in []directory.AgentArgument) []protodaemon.AgentArgument {
+	if len(in) == 0 {
+		return nil
+	}
+	out := make([]protodaemon.AgentArgument, len(in))
+	for i, arg := range in {
+		out[i] = protodaemon.AgentArgument{
+			Name:        arg.Name,
+			Description: arg.Description,
+			Type:        arg.Type,
+			Required:    arg.Required,
 		}
 	}
 	return out

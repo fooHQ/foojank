@@ -210,18 +210,8 @@ func TestValidateCreateAgentRequest(t *testing.T) {
 				req.Commands = map[string]protodaemon.AgentCommand{
 					"ls": {
 						Description: "List a directory",
-						Flags: map[string]protodaemon.AgentCommandFlag{
-							"recursive": {
-								Description: "Recurse into directories",
-								Default:     "false",
-								Required:    true,
-							},
-						},
-						Environment: map[string]protodaemon.AgentCommandVar{
-							"DEPTH": {
-								Value:       "2",
-								Description: "Max recursion depth",
-							},
+						Arguments: []protodaemon.AgentArgument{
+							{Name: "path", Type: "string", Required: true},
 						},
 					},
 				}

@@ -24,20 +24,30 @@ func TestMarshalUnmarshal(t *testing.T) {
 				AgentID: "agent1",
 				OS:      "linux",
 				Arch:    "amd64",
-				Env:     map[string]string{"key1": "val1", "key2": "val2"},
+				Env: map[string]any{
+					"key1":    "val1",
+					"key2":    "val2",
+					"count":   int64(2),
+					"enabled": true,
+				},
 			},
 			want: gateway.RegisterAgentRequest{
 				AgentID: "agent1",
 				OS:      "linux",
 				Arch:    "amd64",
-				Env:     map[string]string{"key1": "val1", "key2": "val2"},
+				Env: map[string]any{
+					"key1":    "val1",
+					"key2":    "val2",
+					"count":   int64(2),
+					"enabled": true,
+				},
 			},
 		},
 		{
 			name: "RegisterAgentRequest with empty fields",
 			input: gateway.RegisterAgentRequest{
 				AgentID: "",
-				Env:     map[string]string{},
+				Env:     map[string]any{},
 			},
 			want: gateway.RegisterAgentRequest{
 				AgentID: "",
@@ -47,10 +57,10 @@ func TestMarshalUnmarshal(t *testing.T) {
 		{
 			name: "RegisterAgentResponse",
 			input: gateway.RegisterAgentResponse{
-				Env: map[string]string{"key1": "val1"},
+				Env: map[string]any{"key1": "val1"},
 			},
 			want: gateway.RegisterAgentResponse{
-				Env: map[string]string{"key1": "val1"},
+				Env: map[string]any{"key1": "val1"},
 			},
 		},
 		{
@@ -384,6 +394,13 @@ func TestUnregisterAdapterSubject(t *testing.T) {
 func TestRegisterAdapterConfigUnsupportedValue(t *testing.T) {
 	_, err := gateway.Marshal(gateway.RegisterAdapterRequest{
 		Config: map[string]any{"bad": struct{}{}},
+	})
+	require.Error(t, err)
+}
+
+func TestRegisterAgentEnvUnsupportedValue(t *testing.T) {
+	_, err := gateway.Marshal(gateway.RegisterAgentRequest{
+		Env: map[string]any{"bad": struct{}{}},
 	})
 	require.Error(t, err)
 }

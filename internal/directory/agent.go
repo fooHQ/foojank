@@ -106,26 +106,21 @@ type AgentDirectoryEntry struct {
 }
 
 type AgentBuildConfig struct {
-	OS      string            `json:"os"`
-	Arch    string            `json:"arch"`
-	UserJWT string            `json:"user_jwt"`
-	UserKey string            `json:"user_key"`
-	Extra   map[string]string `json:"extra"`
+	OS      string         `json:"os"`
+	Arch    string         `json:"arch"`
+	UserJWT string         `json:"user_jwt"`
+	UserKey string         `json:"user_key"`
+	Extra   map[string]any `json:"extra"`
 }
 
 type AgentCommand struct {
-	Description string                      `json:"description,omitempty"`
-	Flags       map[string]AgentCommandFlag `json:"flags,omitempty"`
-	Environment map[string]AgentCommandVar  `json:"environment,omitempty"`
+	Description string          `json:"description,omitempty"`
+	Arguments   []AgentArgument `json:"arguments,omitempty"`
 }
 
-type AgentCommandFlag struct {
+type AgentArgument struct {
+	Name        string `json:"name"`
 	Description string `json:"description,omitempty"`
-	Default     string `json:"default,omitempty"`
+	Type        string `json:"type,omitempty"`
 	Required    bool   `json:"required,omitempty"`
-}
-
-type AgentCommandVar struct {
-	Value       string `json:"value"`
-	Description string `json:"description,omitempty"`
 }

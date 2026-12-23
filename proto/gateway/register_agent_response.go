@@ -11,7 +11,7 @@ import (
 // gateway-provided part of the environment, such as API tokens and URLs, which
 // is merged with the environment from the request.
 type RegisterAgentResponse struct {
-	Env   map[string]string
+	Env   map[string]any
 	Error error
 }
 
@@ -22,7 +22,7 @@ func (m *RegisterAgentResponse) MarshalCbor(w io.Writer) error {
 		return err
 	}
 
-	err = writeStringMap(m.Env, w)
+	err = writeAnyMap(m.Env, w)
 	if err != nil {
 		return err
 	}
@@ -40,7 +40,7 @@ func (m *RegisterAgentResponse) UnmarshalCbor(r io.Reader) error {
 		return errors.New("invalid message array length")
 	}
 
-	env, err := readStringMap(r)
+	env, err := readAnyMap(r)
 	if err != nil {
 		return err
 	}
