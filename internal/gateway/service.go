@@ -15,23 +15,24 @@ type Config struct {
 	Consumer  Consumer
 	Handler   Handler
 	Publisher Publisher
+	Launcher  Launcher
 }
 
 type Service struct {
-	args   Config
+	conf   Config
 	logger *log.Logger
 }
 
-func New(logger *log.Logger, args Config) *Service {
+func New(logger *log.Logger, conf Config) *Service {
 	return &Service{
-		args:   args,
+		conf:   conf,
 		logger: logger,
 	}
 }
 
 func (s *Service) Start(ctx context.Context) error {
-	s.logger.InfoContext(ctx, "Service %q started", "foojankgw")
-	defer s.logger.InfoContext(ctx, "Service %q stopped", "foojankgw")
+	s.logger.InfoContext(ctx, "Service %q started", "gateway")
+	defer s.logger.InfoContext(ctx, "Service %q stopped", "gateway")
 
 	// Capacity must be equal or greater than the total number of goroutines tracked by the WaitGroup.
 	termCh := make(chan error, 100)
@@ -47,7 +48,7 @@ func (s *Service) Start(ctx context.Context) error {
 		cancels = append(cancels, consumerCancel)
 
 		wg.Go(func() {
-			err := consumer(consumerCtx, s.logger, s.args.Consumer, consumerOutCh)
+			err := consumer(consumerCtx, s.logger, s.conf.Consumer, consumerOutCh)
 			if err != nil {
 				s.logger.ErrorContext(ctx, "NATS consumer error: %v", err)
 			}
@@ -58,7 +59,7 @@ func (s *Service) Start(ctx context.Context) error {
 		cancels = append(cancels, handlerCancel)
 
 		wg.Go(func() {
-			err := handler(handlerCtx, s.logger, s.args.Handler, consumerOutCh, publisherInCh)
+			err := handler(handlerCtx, s.logger, s.conf.Handler, consumerOutCh, publisherInCh)
 			if err != nil {
 				s.logger.ErrorContext(ctx, "Handler error: %v", err)
 			}
@@ -69,9 +70,20 @@ func (s *Service) Start(ctx context.Context) error {
 		cancels = append(cancels, publisherCancel)
 
 		wg.Go(func() {
-			err := publisher(publisherCtx, s.logger, s.args.Publisher, publisherInCh)
+			err := publisher(publisherCtx, s.logger, s.conf.Publisher, publisherInCh)
 			if err != nil {
 				s.logger.ErrorContext(ctx, "NATS publisher error: %v", err)
+			}
+			termCh <- err
+		})
+
+		launcherCtx, launcherCancel := context.WithCancel(context.Background())
+		cancels = append(cancels, launcherCancel)
+
+		wg.Go(func() {
+			err := launcher(launcherCtx, s.logger, s.conf.Launcher)
+			if err != nil {
+				s.logger.ErrorContext(ctx, "Launcher error: %v", err)
 			}
 			termCh <- err
 		})
@@ -104,8 +116,8 @@ type Consumer interface {
 }
 
 func consumer(ctx context.Context, logger *log.Logger, consumer Consumer, outputCh chan message.Msg) error {
-	logger.InfoContext(ctx, "Service %q started", "foojankgw.consumer")
-	defer logger.InfoContext(ctx, "Service %q stopped", "foojankgw.consumer")
+	logger.InfoContext(ctx, "Service %q started", "gateway.consumer")
+	defer logger.InfoContext(ctx, "Service %q stopped", "gateway.consumer")
 
 	err := consumer.Subscribe(ctx)
 	if err != nil {
@@ -140,8 +152,8 @@ type Publisher interface {
 }
 
 func publisher(ctx context.Context, logger *log.Logger, publisher Publisher, inputCh <-chan message.Msg) error {
-	logger.InfoContext(ctx, "Service %q started", "foojankgw.publisher")
-	defer logger.InfoContext(ctx, "Service %q stopped", "foojankgw.publisher")
+	logger.InfoContext(ctx, "Service %q started", "gateway.publisher")
+	defer logger.InfoContext(ctx, "Service %q stopped", "gateway.publisher")
 
 	var exit bool
 	var cancel context.CancelFunc
@@ -177,13 +189,23 @@ loop:
 	return nil
 }
 
+type Launcher interface {
+	Run(context.Context) error
+}
+
+func launcher(ctx context.Context, logger *log.Logger, launcher Launcher) error {
+	logger.InfoContext(ctx, "Service %q started", "gateway.launcher")
+	defer logger.InfoContext(ctx, "Service %q stopped", "gateway.launcher")
+	return launcher.Run(ctx)
+}
+
 type Handler interface {
 	Match(message.Msg) (func(context.Context) message.Msg, bool)
 }
 
 func handler(ctx context.Context, logger *log.Logger, handler Handler, inputCh <-chan message.Msg, outputCh chan<- message.Msg) error {
-	logger.InfoContext(ctx, "Service %q started", "foojankgw.handler")
-	defer logger.InfoContext(ctx, "Service %q stopped", "foojankgw.handler")
+	logger.InfoContext(ctx, "Service %q started", "gateway.handler")
+	defer logger.InfoContext(ctx, "Service %q stopped", "gateway.handler")
 
 	for {
 		select {

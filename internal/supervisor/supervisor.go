@@ -34,8 +34,8 @@ type PluginContext struct {
 	cancel  context.CancelFunc
 }
 
-func Run(ctx context.Context, p Plugin) *PluginContext {
-	ctx, cancel := context.WithCancel(ctx)
+func Run(p Plugin) *PluginContext {
+	ctx, cancel := context.WithCancel(context.Background())
 	s := &PluginContext{
 		doneCh:  make(chan struct{}),
 		eventCh: make(chan Event, 5),
@@ -66,6 +66,11 @@ func (s *PluginContext) Close() error {
 	s.cancel()
 	<-s.doneCh
 	return nil
+}
+
+// Done is closed when the supervisor loop has returned.
+func (s *PluginContext) Done() <-chan struct{} {
+	return s.doneCh
 }
 
 func (s *PluginContext) Error() error {

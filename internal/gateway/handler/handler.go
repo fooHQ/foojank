@@ -15,12 +15,19 @@ import (
 	"github.com/foohq/foojank/internal/message"
 )
 
+// Notifier is rung after an adapter row is committed. It carries no id.
+// The caller reads the adapters table to see what changed.
+type Notifier interface {
+	Notify()
+}
+
 type Config struct {
 	DB               *sql.DB
 	AllRegistrations *sqlkv.Store
 	Registrations    *sqlqueue.Queue
 	Messages         *sqlqueue.Queue
 	Adapters         *sqlkv.Store
+	Changes          Notifier
 }
 
 type Handler struct {
@@ -37,12 +44,14 @@ func New(logger *log.Logger, conf Config) *Handler {
 
 func (h *Handler) Match(msg message.Msg) (func(context.Context) message.Msg, bool) {
 	routes := map[string]adapterFn{
-		protogw.RegisterAgentSubject("<gateway>"):   adapter(h.RegisterAgent),
-		protogw.UnregisterAgentSubject("<gateway>"): adapter(h.UnregisterAgent),
-		protogw.CreateJobSubject("<gateway>"):       adapter(h.CreateJob),
-		protogw.CancelJobSubject("<gateway>"):       adapter(h.CancelJob),
-		protogw.JobInputSubject("<gateway>"):        adapter(h.WriteJobInput),
-		protogw.JobOutputSubject("<gateway>"):       adapter(h.ReadJobOutput),
+		protogw.RegisterAgentSubject("<gateway>"):     adapter(h.RegisterAgent),
+		protogw.UnregisterAgentSubject("<gateway>"):   adapter(h.UnregisterAgent),
+		protogw.RegisterAdapterSubject("<gateway>"):   adapter(h.RegisterAdapter),
+		protogw.UnregisterAdapterSubject("<gateway>"): adapter(h.UnregisterAdapter),
+		protogw.CreateJobSubject("<gateway>"):         adapter(h.CreateJob),
+		protogw.CancelJobSubject("<gateway>"):         adapter(h.CancelJob),
+		protogw.JobInputSubject("<gateway>"):          adapter(h.WriteJobInput),
+		protogw.JobOutputSubject("<gateway>"):         adapter(h.ReadJobOutput),
 	}
 	for route, handler := range routes {
 		params, ok := match(route, msg.Subject())
@@ -79,7 +88,15 @@ func (h *Handler) RegisterAdapter(ctx context.Context, params map[string]string,
 	}
 	defer tx.Rollback()
 
-	err = h.conf.Adapters.Insert(ctx, tx, req.AdapterID, nil)
+	payload, err := protogw.Marshal(req)
+	if err != nil {
+		h.logger.WarnContext(ctx, "Cannot register adapter: %v", err)
+		return protogw.RegisterAdapterResponse{
+			Error: err,
+		}
+	}
+
+	err = h.conf.Adapters.Insert(ctx, tx, req.AdapterID, payload)
 	if err != nil {
 		h.logger.WarnContext(ctx, "Cannot register adapter: %v", err)
 		return protogw.RegisterAdapterResponse{
@@ -113,6 +130,7 @@ func (h *Handler) RegisterAdapter(ctx context.Context, params map[string]string,
 		}
 	}
 
+	h.notify()
 	return protogw.RegisterAdapterResponse{}
 }
 
@@ -157,7 +175,15 @@ func (h *Handler) UnregisterAdapter(ctx context.Context, params map[string]strin
 		}
 	}
 
+	h.notify()
 	return protogw.UnregisterAdapterResponse{}
+}
+
+func (h *Handler) notify() {
+	if h.conf.Changes == nil {
+		return
+	}
+	h.conf.Changes.Notify()
 }
 
 func (h *Handler) RegisterAgent(ctx context.Context, params map[string]string, req protogw.RegisterAgentRequest) protogw.RegisterAgentResponse {

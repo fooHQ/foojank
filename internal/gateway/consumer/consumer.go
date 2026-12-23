@@ -36,6 +36,8 @@ func (s *Consumer) Subscribe(_ context.Context) error {
 	subjects := []string{
 		protogw.RegisterAgentSubject(s.conf.GatewayID),
 		protogw.UnregisterAgentSubject(s.conf.GatewayID),
+		protogw.RegisterAdapterSubject(s.conf.GatewayID),
+		protogw.UnregisterAdapterSubject(s.conf.GatewayID),
 		protogw.CreateJobSubject(s.conf.GatewayID),
 		protogw.CancelJobSubject(s.conf.GatewayID),
 		protogw.JobOutputSubject(s.conf.GatewayID),

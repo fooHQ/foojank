@@ -152,6 +152,65 @@ func mustMarshal(t *testing.T, message any) []byte {
 	return data
 }
 
+type note struct {
+	n int
+}
+
+func (n *note) Notify() {
+	n.n++
+}
+
+func TestRegisterAdapterStoresConfig(t *testing.T) {
+	ctx := context.Background()
+	db := openDB(t)
+
+	registrations, err := sqlqueue.Open(ctx, db, "agent-registrations")
+	require.NoError(t, err)
+	agents, err := sqlkv.Open(ctx, db, "agents")
+	require.NoError(t, err)
+	adapters, err := sqlkv.Open(ctx, db, "adapters")
+	require.NoError(t, err)
+	watch := &note{}
+	h := handler.New(log.NewLogger("error", true), handler.Config{
+		DB:               db,
+		Registrations:    registrations,
+		AllRegistrations: agents,
+		Adapters:         adapters,
+		Changes:          watch,
+	})
+
+	resp := h.RegisterAdapter(ctx, nil, protogw.RegisterAdapterRequest{
+		AdapterID: "adapter-1",
+		Config:    map[string]any{"command": "foojank-http-adapter"},
+	})
+	require.NoError(t, resp.Error)
+	require.Equal(t, 1, watch.n)
+
+	records, err := adapters.List(ctx, db)
+	require.NoError(t, err)
+	require.Len(t, records, 1)
+	stored, err := protogw.Unmarshal(records[0].Payload)
+	require.NoError(t, err)
+	require.Equal(t, protogw.RegisterAdapterRequest{
+		AdapterID: "adapter-1",
+		Config:    map[string]any{"command": "foojank-http-adapter"},
+	}, stored)
+
+	again := h.RegisterAdapter(ctx, nil, protogw.RegisterAdapterRequest{
+		AdapterID: "adapter-1",
+		Config:    map[string]any{"command": "other"},
+	})
+	require.ErrorIs(t, again.Error, sqlkv.ErrNotInserted)
+	require.Equal(t, 1, watch.n)
+
+	removed := h.UnregisterAdapter(ctx, nil, protogw.UnregisterAdapterRequest{AdapterID: "adapter-1"})
+	require.NoError(t, removed.Error)
+	require.Equal(t, 2, watch.n)
+	records, err = adapters.List(ctx, db)
+	require.NoError(t, err)
+	require.Empty(t, records)
+}
+
 func TestAgentMessages(t *testing.T) {
 	ctx := context.Background()
 	db := openDB(t)

@@ -17,6 +17,7 @@ import (
 	"github.com/foohq/foojank/internal/gateway"
 	"github.com/foohq/foojank/internal/gateway/consumer"
 	"github.com/foohq/foojank/internal/gateway/handler"
+	"github.com/foohq/foojank/internal/gateway/launcher"
 	"github.com/foohq/foojank/internal/gateway/publisher"
 	"github.com/foohq/foojank/internal/sqlkv"
 	"github.com/foohq/foojank/internal/sqlqueue"
@@ -133,67 +134,8 @@ func action(ctx context.Context, c *cli.Command) error {
 		return err
 	}
 
-	/*var plugins []*supervisor.PluginContext
-	// TODO: remove hardcoded slice
-	for _, name := range []string{"foojank-http-adapter"} {
-		plug := supervisor.Run(ctx, supervisor.Plugin{
-			Name: name,
-			Config: plugin.ClientConfig{
-				HandshakeConfig: adapter.HandshakeConfig,
-				Plugins:         plugin.PluginSet{},
-				Cmd:             exec.Command(filepath.Join(adaptersDir, name)),
-				SyncStdout:      os.Stdout,
-				SyncStderr:      os.Stderr,
-				Logger:          nil, // TODO
-			},
-			Started: func(ctx context.Context, v any) error {
-				a, ok := v.(adapter.Adapter)
-				if !ok {
-					return errors.New("invalid value: requires adapter")
-				}
-
-				err := a.Setup()
-				if err != nil {
-					return err
-				}
-
-				err = a.AttachHost(struct{}{
-					// TODO
-					queue: agentInbox,
-				})
-				if err != nil {
-					return err
-				}
-
-				return nil
-			},
-			Stopped: func(ctx context.Context, v any, err error) error {
-				if err != nil {
-					return err
-				}
-
-				a, ok := v.(adapter.Adapter)
-				if !ok {
-					return errors.New("invalid value: requires adapter")
-				}
-
-				err = a.Shutdown()
-				if err != nil {
-					return err
-				}
-
-				return nil
-			},
-			Events:       nil,             // TODO
-			RestartDelay: 5 * time.Second, // TODO: configurable
-		})
-		plugins = append(plugins, plug)
-	}
-	defer func() {
-		for i := range plugins {
-			_ = plugins[i].Close()
-		}
-	}()*/
+	adaptersDir, _ := conf.String(flags.AdaptersDir)
+	changes := launcher.NewDoorbell()
 
 	gatewayID := srv.UserID()
 
@@ -208,9 +150,18 @@ func action(ctx context.Context, c *cli.Command) error {
 			Registrations:    registrations,
 			AllRegistrations: agents,
 			Adapters:         adapters,
+			Changes:          changes,
 		}),
 		Publisher: publisher.New(logger, publisher.Config{
 			Connection: srv.Conn(),
+		}),
+		Launcher: launcher.New(logger, launcher.Config{
+			DB:            db,
+			AgentInbox:    agentInbox,
+			Registrations: registrations,
+			Adapters:      adapters,
+			AdaptersDir:   adaptersDir,
+			Wake:          changes.C(),
 		}),
 	}).Start(ctx)
 	if err != nil {
