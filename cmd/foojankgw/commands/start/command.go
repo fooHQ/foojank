@@ -2,32 +2,24 @@ package start
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"time"
 
-	"github.com/hashicorp/go-plugin"
-	"github.com/nutsdb/nutsdb"
 	"github.com/urfave/cli/v3"
+	_ "modernc.org/sqlite"
 
 	"github.com/foohq/foojank"
-	"github.com/foohq/foojank/adapter"
-	"github.com/foohq/foojank/clients/gateway"
-	"github.com/foohq/foojank/internal/gateway"
-	"github.com/foohq/foojank/internal/queue"
-	"github.com/foohq/foojank/internal/supervisor"
-
-	"github.com/foohq/foojank/cmd/foojankgw/flags"
-
 	"github.com/foohq/foojank/cmd/foojankgw/actions"
-
+	"github.com/foohq/foojank/cmd/foojankgw/flags"
 	"github.com/foohq/foojank/internal/config"
-
+	"github.com/foohq/foojank/internal/gateway"
 	"github.com/foohq/foojank/internal/gateway/consumer"
 	"github.com/foohq/foojank/internal/gateway/handler"
 	"github.com/foohq/foojank/internal/gateway/publisher"
+	"github.com/foohq/foojank/internal/sqlkv"
+	"github.com/foohq/foojank/internal/sqlqueue"
 )
 
 func NewCommand() *cli.Command {
@@ -60,7 +52,7 @@ func NewCommand() *cli.Command {
 			&cli.StringFlag{
 				Name:    flags.AdaptersDir,
 				Usage:   "set path to a directory with adapters",
-				Sources: flags.Env(flags.DatabaseDir),
+				Sources: flags.Env(flags.AdaptersDir),
 			},
 			&cli.BoolFlag{
 				Name:    flags.NoColor,
@@ -103,25 +95,45 @@ func action(ctx context.Context, c *cli.Command) error {
 	srv := actions.GetServerFromContext(ctx)
 
 	databaseDir, _ := conf.String(flags.DatabaseDir)
-	adaptersDir, _ := conf.String(flags.AdaptersDir)
 
-	db, err := nutsdb.Open(
-		nutsdb.DefaultOptions,
-		nutsdb.WithDir(databaseDir),
-	)
+	err := os.MkdirAll(databaseDir, 0o700)
+	if err != nil {
+		logger.ErrorContext(ctx, "Cannot create database directory: %v", err)
+		return err
+	}
+
+	db, err := sql.Open("sqlite", filepath.Join(databaseDir, "gateway.db"))
 	if err != nil {
 		logger.ErrorContext(ctx, "Cannot open database: %v", err)
 		return err
 	}
+	defer db.Close()
 
-	agentInbox := queue.New(db, "agent-inbox")
-	err = agentInbox.Open()
+	agentInbox, err := sqlqueue.Open(ctx, db, "agent-inbox")
 	if err != nil {
 		logger.ErrorContext(ctx, "Cannot open queue %q: %v", "agent-inbox", err)
 		return err
 	}
 
-	var plugins []*supervisor.PluginContext
+	registrations, err := sqlqueue.Open(ctx, db, "agent-registrations")
+	if err != nil {
+		logger.ErrorContext(ctx, "Cannot open queue %q: %v", "agent-registrations", err)
+		return err
+	}
+
+	adapters, err := sqlkv.Open(ctx, db, "adapters")
+	if err != nil {
+		logger.ErrorContext(ctx, "Cannot open store %q: %v", "adapters", err)
+		return err
+	}
+
+	agents, err := sqlkv.Open(ctx, db, "agents")
+	if err != nil {
+		logger.ErrorContext(ctx, "Cannot open store %q: %v", "agents", err)
+		return err
+	}
+
+	/*var plugins []*supervisor.PluginContext
 	// TODO: remove hardcoded slice
 	for _, name := range []string{"foojank-http-adapter"} {
 		plug := supervisor.Run(ctx, supervisor.Plugin{
@@ -145,7 +157,8 @@ func action(ctx context.Context, c *cli.Command) error {
 					return err
 				}
 
-				err = a.AttachGateway(gateway{
+				err = a.AttachHost(struct{}{
+					// TODO
 					queue: agentInbox,
 				})
 				if err != nil {
@@ -180,7 +193,7 @@ func action(ctx context.Context, c *cli.Command) error {
 		for i := range plugins {
 			_ = plugins[i].Close()
 		}
-	}()
+	}()*/
 
 	gatewayID := srv.UserID()
 
@@ -190,8 +203,11 @@ func action(ctx context.Context, c *cli.Command) error {
 			GatewayID:  gatewayID,
 		}),
 		Handler: handler.New(logger, handler.Config{
-			Gateway:    gateway.New(srv),
-			AgentInbox: agentInbox,
+			DB:               db,
+			Messages:         agentInbox,
+			Registrations:    registrations,
+			AllRegistrations: agents,
+			Adapters:         adapters,
 		}),
 		Publisher: publisher.New(logger, publisher.Config{
 			Connection: srv.Conn(),
