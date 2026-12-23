@@ -132,7 +132,3 @@ func (m Message) ReplySubject() string {
 func (m Message) Data() any {
 	return m.data
 }
-
-func (m Message) Ack() error {
-	return m.msg.Ack()
-}
