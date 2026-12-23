@@ -3,10 +3,8 @@ package create
 import (
 	"context"
 	"errors"
-	"maps"
 	"os"
 	"runtime"
-	"strings"
 
 	petname "github.com/dustinkirkland/golang-petname"
 	"github.com/urfave/cli/v3"
@@ -25,6 +23,15 @@ func NewCommand() *cli.Command {
 		Usage: "Create an agent",
 		Flags: []cli.Flag{
 			&cli.StringFlag{
+				Name:      flags.Profile,
+				Usage:     "profile file",
+				TakesFile: true,
+			},
+			&cli.StringFlag{
+				Name:  flags.Gateway,
+				Usage: "gateway name",
+			},
+			&cli.StringFlag{
 				Name:  flags.Name,
 				Usage: "agent name",
 			},
@@ -33,28 +40,12 @@ func NewCommand() *cli.Command {
 				Usage: "agent description",
 			},
 			&cli.StringFlag{
-				Name:  flags.Gateway,
-				Usage: "gateway name",
-			},
-			&cli.StringFlag{
-				Name:  flags.Profile,
-				Usage: "profile name",
-			},
-			&cli.StringFlag{
 				Name:  flags.Os,
 				Usage: "target OS",
 			},
 			&cli.StringFlag{
 				Name:  flags.Arch,
 				Usage: "target architecture",
-			},
-			&cli.StringSliceFlag{
-				Name:  flags.Variable,
-				Usage: "config key=value",
-			},
-			&cli.StringSliceFlag{
-				Name:  flags.WithoutVariable,
-				Usage: "config key to remove",
 			},
 			&cli.StringFlag{
 				Name:  flags.ServerURL,
@@ -89,11 +80,6 @@ func before(ctx context.Context, c *cli.Command) (context.Context, error) {
 		return ctx, err
 	}
 
-	ctx, err = actions.LoadProfiles(os.Stderr)(ctx, c)
-	if err != nil {
-		return ctx, err
-	}
-
 	ctx, err = actions.SetupLogger(os.Stderr)(ctx, c)
 	if err != nil {
 		return ctx, err
@@ -109,77 +95,45 @@ func before(ctx context.Context, c *cli.Command) (context.Context, error) {
 
 func action(ctx context.Context, _ *cli.Command) (err error) {
 	conf := actions.GetConfigFromContext(ctx)
-	profs := actions.GetProfilesFromContext(ctx)
 	logger := actions.GetLoggerFromContext(ctx)
 	srv := actions.GetServerFromContext(ctx)
 
 	targetOS, _ := conf.String(flags.Os)
 	targetArch, _ := conf.String(flags.Arch)
-	setVars, _ := conf.StringSlice(flags.Variable)
-	unsetVars, _ := conf.StringSlice(flags.WithoutVariable)
 	gatewayName, _ := conf.String(flags.Gateway)
 	agentName, _ := conf.String(flags.Name)
 	agentDesc, _ := conf.String(flags.Description)
-	profName, _ := conf.String(flags.Profile)
+	profPath, _ := conf.String(flags.Profile)
 
 	client := daemon.New(srv)
+
+	prof, err := profile.ParseAgentFile(profPath)
+	if err != nil {
+		logger.ErrorContext(ctx, "Cannot parse profile %q: %v", profPath, err)
+		return err
+	}
 
 	if agentName == "" {
 		agentName = petname.Generate(2, "-")
 	}
 
-	req := protodaemon.CreateAgentRequest{
+	if targetOS == "" {
+		targetOS = runtime.GOOS
+	}
+
+	if targetArch == "" {
+		targetArch = runtime.GOARCH
+	}
+
+	_, err = client.CreateAgent(ctx, protodaemon.CreateAgentRequest{
 		Name:        agentName,
 		Description: agentDesc,
 		GatewayRef:  gatewayName,
-		OS:          runtime.GOOS,
-		Arch:        runtime.GOARCH,
-		Extra:       make(map[string]string),
-	}
-
-	agentCmds := make(map[string]protodaemon.AgentCommand)
-
-	// Parse profile file.
-	if profName != "" {
-		prof, err := profs.Get(profName)
-		if err != nil {
-			logger.ErrorContext(ctx, "Cannot get profile %q: %v", profName, err)
-			return err
-		}
-
-		v := prof.OS()
-		if v != "" {
-			req.OS = v
-		}
-
-		v = prof.Arch()
-		if v != "" {
-			req.Arch = v
-		}
-
-		maps.Copy(req.Extra, prof.Env())
-
-		agentCmds = copyProfileCommands(prof.Commands())
-	}
-
-	// Parse command line flags.
-	if targetOS != "" {
-		req.OS = targetOS
-	}
-
-	if targetArch != "" {
-		req.Arch = targetArch
-	}
-
-	maps.Copy(req.Extra, parseKVPairs(setVars))
-
-	for _, v := range unsetVars {
-		delete(req.Extra, v)
-	}
-
-	req.Commands = agentCmds
-
-	_, err = client.CreateAgent(ctx, req)
+		OS:          targetOS,
+		Arch:        targetArch,
+		Extra:       prof.Options(),
+		Commands:    copyProfileCommands(prof.Commands()),
+	})
 	if err != nil {
 		logger.ErrorContext(ctx, "Cannot create agent: %v", err)
 		return err
@@ -190,43 +144,23 @@ func action(ctx context.Context, _ *cli.Command) (err error) {
 	return nil
 }
 
-func parseKVPairs(pairs []string) map[string]string {
-	env := make(map[string]string, len(pairs))
-	for _, pair := range pairs {
-		parts := strings.SplitN(pair, "=", 2)
-		var v string
-		if len(parts) > 1 {
-			v = parts[1]
-		}
-		env[strings.TrimSpace(parts[0])] = v
-	}
-	return env
-}
-
-func copyProfileCommands(in map[string]*profile.Command) map[string]protodaemon.AgentCommand {
+func copyProfileCommands(in []profile.AgentCommand) map[string]protodaemon.AgentCommand {
 	out := make(map[string]protodaemon.AgentCommand, len(in))
-	for name, command := range in {
-		flags := make(map[string]protodaemon.AgentCommandFlag, len(command.Flags()))
-		for flagName, flag := range command.Flags() {
-			flags[flagName] = protodaemon.AgentCommandFlag{
-				Description: flag.Description(),
-				Default:     flag.Default(),
-				Required:    flag.Required(),
+	for _, command := range in {
+		args := command.Arguments()
+		copied := make([]protodaemon.AgentArgument, len(args))
+		for i, arg := range args {
+			copied[i] = protodaemon.AgentArgument{
+				Name:        arg.Name(),
+				Description: arg.Description(),
+				Type:        arg.Type(),
+				Required:    arg.Required(),
 			}
 		}
 
-		env := make(map[string]protodaemon.AgentCommandVar, len(command.Environment()))
-		for envName, variable := range command.Environment() {
-			env[envName] = protodaemon.AgentCommandVar{
-				Value:       variable.Value(),
-				Description: variable.Description(),
-			}
-		}
-
-		out[name] = protodaemon.AgentCommand{
+		out[command.Name()] = protodaemon.AgentCommand{
 			Description: command.Description(),
-			Flags:       flags,
-			Environment: env,
+			Arguments:   copied,
 		}
 	}
 	return out
@@ -234,11 +168,17 @@ func copyProfileCommands(in map[string]*profile.Command) map[string]protodaemon.
 
 func validateConfiguration(conf *config.Config) error {
 	for _, opt := range []string{
+		flags.Profile,
 		flags.Gateway,
 		flags.ServerURL,
 		flags.Credential,
 	} {
 		switch opt {
+		case flags.Profile:
+			v, ok := conf.String(opt)
+			if !ok || v == "" {
+				return errors.New("profile not configured")
+			}
 		case flags.Gateway:
 			v, ok := conf.String(opt)
 			if !ok || v == "" {
