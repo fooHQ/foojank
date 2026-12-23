@@ -238,6 +238,12 @@ func completeFlagToken(ctx context.Context, c *cli.Command) bool {
 		printFlagCompletions(c, token)
 		return true
 	}
+	// A bare TAB does not send the empty word, so the last token is the command
+	// name. Commands with no positional arguments recommend flags immediately.
+	if c.ArgsUsage == "" {
+		printFlagCompletions(c, "-")
+		return true
+	}
 	return false
 }
 
@@ -284,7 +290,10 @@ func flagValueCompleter(c *cli.Command, token string) (list func(context.Context
 }
 
 func commandHasFlag(c *cli.Command, name string) bool {
-	for _, flag := range c.VisibleFlags() {
+	for _, flag := range completionFlags(c) {
+		if vf, ok := flag.(cli.VisibleFlag); ok && !vf.IsVisible() {
+			continue
+		}
 		if slices.Contains(flag.Names(), name) {
 			return true
 		}
@@ -320,10 +329,38 @@ func completionLine(name, description string) string {
 	return name + ":" + description
 }
 
+// completionFlags is the command's own flags plus persistent flags inherited
+// from ancestors. A custom ShellComplete replaces urfave's default completer,
+// which includes those flags. The root --no-color flag is one of them.
+func completionFlags(c *cli.Command) []cli.Flag {
+	flags := make([]cli.Flag, 0, len(c.Flags)+4)
+	flags = append(flags, c.Flags...)
+	for _, flag := range c.VisiblePersistentFlags() {
+		if flagAlreadyPresent(flags, flag) {
+			continue
+		}
+		flags = append(flags, flag)
+	}
+	return flags
+}
+
+func flagAlreadyPresent(flags []cli.Flag, flag cli.Flag) bool {
+	names := flag.Names()
+	if len(names) == 0 {
+		return false
+	}
+	for _, existing := range flags {
+		if slices.Contains(existing.Names(), names[0]) {
+			return true
+		}
+	}
+	return false
+}
+
 func printFlagCompletions(c *cli.Command, lastArg string) {
 	cur := strings.TrimLeft(lastArg, "-")
 	w := c.Root().Writer
-	for _, flag := range c.Flags {
+	for _, flag := range completionFlags(c) {
 		if vf, ok := flag.(cli.VisibleFlag); ok && !vf.IsVisible() {
 			continue
 		}

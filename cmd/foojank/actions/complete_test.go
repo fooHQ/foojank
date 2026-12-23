@@ -136,3 +136,69 @@ func TestCompleteJobUsage(t *testing.T) {
 		})
 	}
 }
+
+func TestCompleteFlagsWithoutPositionals(t *testing.T) {
+	orig := os.Args
+	t.Cleanup(func() { os.Args = orig })
+
+	tests := []struct {
+		name      string
+		argsUsage string
+		args      []string
+		want      string
+	}{
+		{
+			name: "bare tab recommends flags",
+			args: []string{"list", "--generate-shell-completion"},
+			want: "--format:set output format\n--no-color:disable color output\n",
+		},
+		{
+			name: "flag prefix still filters",
+			args: []string{"list", "--no", "--generate-shell-completion"},
+			want: "--no-color:disable color output\n",
+		},
+		{
+			name:      "positional command waits for a dash",
+			argsUsage: "<file>",
+			args:      []string{"copy", "--generate-shell-completion"},
+			want:      "",
+		},
+		{
+			name:      "positional command still completes a flag prefix",
+			argsUsage: "<file>",
+			args:      []string{"copy", "--fo", "--generate-shell-completion"},
+			want:      "--format:set output format\n",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			os.Args = tt.args
+
+			var out bytes.Buffer
+			cmd := &cli.Command{
+				Name:                  tt.args[0],
+				ArgsUsage:             tt.argsUsage,
+				EnableShellCompletion: true,
+				HideHelp:              true,
+				Writer:                &out,
+				Flags: []cli.Flag{
+					&cli.StringFlag{
+						Name:  flags.Format,
+						Usage: "set output format",
+					},
+					&cli.BoolFlag{
+						Name:  flags.NoColor,
+						Usage: "disable color output",
+					},
+				},
+				ShellComplete: CompleteFlags,
+				Action:        func(context.Context, *cli.Command) error { return nil },
+			}
+
+			err := cmd.Run(context.Background(), tt.args)
+			require.NoError(t, err)
+			require.Equal(t, tt.want, out.String())
+		})
+	}
+}
