@@ -1396,10 +1396,6 @@ func (m Message) Data() any {
 	return m.data
 }
 
-func (m Message) Ack() error {
-	return m.msg.Ack()
-}
-
 type (
 	adapterFn         func(context.Context, map[string]string, any) any
 	fn[Req, Resp any] func(context.Context, map[string]string, Req) Resp

@@ -159,8 +159,6 @@ loop:
 				continue
 			}
 
-			_ = msg.Ack()
-
 		case <-ctx.Done():
 			if !exit {
 				ctx, cancel = context.WithTimeout(context.Background(), 5*time.Second)
@@ -193,7 +191,6 @@ func handler(ctx context.Context, logger *log.Logger, handler Handler, inputCh <
 		case msg := <-inputCh:
 			fn, ok := handler.Match(msg)
 			if !ok {
-				_ = msg.Ack()
 				continue
 			}
 

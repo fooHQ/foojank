@@ -5,5 +5,4 @@ type Msg interface {
 	Subject() string
 	ReplySubject() string
 	Data() any
-	Ack() error
 }
