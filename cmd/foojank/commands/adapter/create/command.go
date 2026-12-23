@@ -51,8 +51,9 @@ func NewCommand() *cli.Command {
 				Usage: "credential name",
 			},
 			&cli.StringFlag{
-				Name:  flags.ConfigDir,
-				Usage: "configuration directory",
+				Name:      flags.ConfigDir,
+				Usage:     "configuration directory",
+				TakesFile: true,
 			},
 		},
 		Before:          before,

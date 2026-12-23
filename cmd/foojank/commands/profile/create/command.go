@@ -37,8 +37,9 @@ func NewCommand() *cli.Command {
 				Usage: "config key=value",
 			},
 			&cli.StringFlag{
-				Name:  flags.ConfigDir,
-				Usage: "configuration directory",
+				Name:      flags.ConfigDir,
+				Usage:     "configuration directory",
+				TakesFile: true,
 			},
 		},
 		Before:          before,

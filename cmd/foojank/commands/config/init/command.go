@@ -21,8 +21,9 @@ func NewCommand() *cli.Command {
 		Usage: "Initialize configuration directory",
 		Flags: []cli.Flag{
 			&cli.StringFlag{
-				Name:  flags.ConfigDir,
-				Usage: "configuration directory",
+				Name:      flags.ConfigDir,
+				Usage:     "configuration directory",
+				TakesFile: true,
 			},
 		},
 		Before:          before,
