@@ -23,8 +23,9 @@ func NewCommand() *cli.Command {
 				Usage: "output format (ascii, json)",
 			},
 			&cli.StringFlag{
-				Name:  flags.ConfigDir,
-				Usage: "configuration directory",
+				Name:      flags.ConfigDir,
+				Usage:     "configuration directory",
+				TakesFile: true,
 			},
 		},
 		Before:          before,

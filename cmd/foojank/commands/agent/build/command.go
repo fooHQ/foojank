@@ -25,13 +25,15 @@ func NewCommand() *cli.Command {
 		Usage:     "Build an agent",
 		Flags: []cli.Flag{
 			&cli.StringFlag{
-				Name:  flags.SourceDir,
-				Usage: "source directory",
+				Name:      flags.SourceDir,
+				Usage:     "source directory",
+				TakesFile: true,
 			},
 			&cli.StringFlag{
-				Name:    flags.Output,
-				Usage:   "output file",
-				Aliases: []string{"o"},
+				Name:      flags.Output,
+				Usage:     "output file",
+				Aliases:   []string{"o"},
+				TakesFile: true,
 			},
 			&cli.StringFlag{
 				Name:  flags.ServerURL,
@@ -47,8 +49,9 @@ func NewCommand() *cli.Command {
 				Usage: "credential name",
 			},
 			&cli.StringFlag{
-				Name:  flags.ConfigDir,
-				Usage: "configuration directory",
+				Name:      flags.ConfigDir,
+				Usage:     "configuration directory",
+				TakesFile: true,
 			},
 		},
 		Before:          before,

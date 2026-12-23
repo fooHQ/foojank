@@ -28,8 +28,9 @@ func NewCommand() *cli.Command {
 				Usage: "config key to remove",
 			},
 			&cli.StringFlag{
-				Name:  flags.ConfigDir,
-				Usage: "configuration directory",
+				Name:      flags.ConfigDir,
+				Usage:     "configuration directory",
+				TakesFile: true,
 			},
 		},
 		Before:          before,
