@@ -22,7 +22,7 @@ func TestMarshalUnmarshal(t *testing.T) {
 			name: "RegisterAgentRequest",
 			input: gateway.RegisterAgentRequest{
 				AgentID: "agent1",
-				Env: map[string]any{
+				Config: map[string]any{
 					"key1":    "val1",
 					"key2":    "val2",
 					"count":   int64(2),
@@ -31,7 +31,7 @@ func TestMarshalUnmarshal(t *testing.T) {
 			},
 			want: gateway.RegisterAgentRequest{
 				AgentID: "agent1",
-				Env: map[string]any{
+				Config: map[string]any{
 					"key1":    "val1",
 					"key2":    "val2",
 					"count":   int64(2),
@@ -43,11 +43,11 @@ func TestMarshalUnmarshal(t *testing.T) {
 			name: "RegisterAgentRequest with empty fields",
 			input: gateway.RegisterAgentRequest{
 				AgentID: "",
-				Env:     map[string]any{},
+				Config:  map[string]any{},
 			},
 			want: gateway.RegisterAgentRequest{
 				AgentID: "",
-				Env:     nil,
+				Config:  nil,
 			},
 		},
 		{
@@ -394,9 +394,9 @@ func TestRegisterAdapterConfigUnsupportedValue(t *testing.T) {
 	require.Error(t, err)
 }
 
-func TestRegisterAgentEnvUnsupportedValue(t *testing.T) {
+func TestRegisterAgentConfigUnsupportedValue(t *testing.T) {
 	_, err := gateway.Marshal(gateway.RegisterAgentRequest{
-		Env: map[string]any{"bad": struct{}{}},
+		Config: map[string]any{"bad": struct{}{}},
 	})
 	require.Error(t, err)
 }

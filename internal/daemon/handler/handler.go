@@ -563,7 +563,7 @@ func (h *Handler) CreateAgent(ctx context.Context, params map[string]string, req
 
 	resp, err := h.conf.Gateway.RegisterAgent(ctx, gateway.ID, protogw.RegisterAgentRequest{
 		AgentID: agent.ID,
-		Env:     agent.Config.Extra,
+		Config:  agent.Config.Extra,
 	})
 	if err != nil {
 		h.logger.ErrorContext(ctx, "Cannot register agent: %v", err)

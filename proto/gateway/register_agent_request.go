@@ -8,13 +8,13 @@ import (
 )
 
 // RegisterAgentRequest is a request to register an agent with the gateway.
-// Env holds the user-provided part of the environment the agent is compiled with.
+// Config holds the user-provided part of the environment the agent is compiled with.
 type RegisterAgentRequest struct {
 	AgentID string
-	Env     map[string]any
+	Config  map[string]any
 }
 
-// MarshalCbor encodes the request as a CBOR array: [agentID, env].
+// MarshalCbor encodes the request as a CBOR array: [agentID, config].
 func (m *RegisterAgentRequest) MarshalCbor(w io.Writer) error {
 	err := cboring.WriteArrayLength(2, w)
 	if err != nil {
@@ -26,7 +26,7 @@ func (m *RegisterAgentRequest) MarshalCbor(w io.Writer) error {
 		return err
 	}
 
-	return writeAnyMap(m.Env, w)
+	return writeAnyMap(m.Config, w)
 }
 
 // UnmarshalCbor decodes the request from its CBOR representation.
@@ -44,13 +44,13 @@ func (m *RegisterAgentRequest) UnmarshalCbor(r io.Reader) error {
 		return err
 	}
 
-	env, err := readAnyMap(r)
+	config, err := readAnyMap(r)
 	if err != nil {
 		return err
 	}
 
 	m.AgentID = agentID
-	m.Env = env
+	m.Config = config
 
 	return nil
 }
