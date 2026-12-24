@@ -20,13 +20,14 @@ type Agent struct {
 	Key         string
 	Extra       map[string]any
 	Commands    map[string]AgentCommand
+	Servers     []string
 	CreatedAt   int64
 }
 
 // MarshalCbor encodes the agent as a CBOR array:
-// [id, name, description, gateway, os, arch, jwt, key, extra, commands, createdAt].
+// [id, name, description, gateway, os, arch, jwt, key, extra, commands, servers, createdAt].
 func (m *Agent) MarshalCbor(w io.Writer) error {
-	err := cboring.WriteArrayLength(11, w)
+	err := cboring.WriteArrayLength(12, w)
 	if err != nil {
 		return err
 	}
@@ -60,6 +61,11 @@ func (m *Agent) MarshalCbor(w io.Writer) error {
 		return err
 	}
 
+	err = writeStringSlice(m.Servers, w)
+	if err != nil {
+		return err
+	}
+
 	return cboring.WriteInt(m.CreatedAt, w)
 }
 
@@ -69,7 +75,7 @@ func (m *Agent) UnmarshalCbor(r io.Reader) error {
 	if err != nil {
 		return err
 	}
-	if l != 11 {
+	if l != 12 {
 		return errors.New("invalid message array length")
 	}
 
@@ -104,6 +110,11 @@ func (m *Agent) UnmarshalCbor(r io.Reader) error {
 		return err
 	}
 
+	servers, err := readStringSlice(r)
+	if err != nil {
+		return err
+	}
+
 	createdAt, err := cboring.ReadInt(r)
 	if err != nil {
 		return err
@@ -111,6 +122,7 @@ func (m *Agent) UnmarshalCbor(r io.Reader) error {
 
 	m.Extra = extra
 	m.Commands = commands
+	m.Servers = servers
 	m.CreatedAt = createdAt
 
 	return nil
