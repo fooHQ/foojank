@@ -84,6 +84,7 @@ func TestDirectoryCreateGetDelete(t *testing.T) {
 				},
 			},
 		},
+		Servers: []string{"alpha", "beta"},
 	})
 	require.NoError(t, err)
 	require.NotZero(t, entry.Revision)
@@ -98,6 +99,7 @@ func TestDirectoryCreateGetDelete(t *testing.T) {
 		"enabled": true,
 		"tags":    []any{"a"},
 	}, got.Config.Extra)
+	require.Equal(t, []string{"alpha", "beta"}, got.Servers)
 	require.Equal(t, "List a directory", got.Commands["ls"].Description)
 	require.Equal(t, "path", got.Commands["ls"].Arguments[0].Name)
 	require.Equal(t, "string", got.Commands["ls"].Arguments[0].Type)
