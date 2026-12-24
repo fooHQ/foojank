@@ -46,6 +46,7 @@ func TestMarshalUnmarshal(t *testing.T) {
 				},
 			},
 		},
+		Servers:   []string{"alpha", "beta"},
 		CreatedAt: 1700000000,
 	}
 	testGateway := daemon.Gateway{
@@ -234,6 +235,7 @@ func TestMarshalUnmarshal(t *testing.T) {
 					"enabled": true,
 				},
 				Commands: testAgent.Commands,
+				Servers:  testAgent.Servers,
 			},
 			want: daemon.CreateAgentRequest{
 				Name:        "web",
@@ -248,6 +250,7 @@ func TestMarshalUnmarshal(t *testing.T) {
 					"enabled": true,
 				},
 				Commands: testAgent.Commands,
+				Servers:  testAgent.Servers,
 			},
 		},
 		{

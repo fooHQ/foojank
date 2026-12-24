@@ -16,12 +16,13 @@ type CreateAgentRequest struct {
 	Arch        string
 	Extra       map[string]any
 	Commands    map[string]AgentCommand
+	Servers     []string
 }
 
 // MarshalCbor encodes the request as a CBOR array:
-// [name, description, gatewayRef, os, arch, extra, commands].
+// [name, description, gatewayRef, os, arch, extra, commands, servers].
 func (m *CreateAgentRequest) MarshalCbor(w io.Writer) error {
-	err := cboring.WriteArrayLength(7, w)
+	err := cboring.WriteArrayLength(8, w)
 	if err != nil {
 		return err
 	}
@@ -38,7 +39,12 @@ func (m *CreateAgentRequest) MarshalCbor(w io.Writer) error {
 		return err
 	}
 
-	return writeSortedMap(m.Commands, (*AgentCommand).MarshalCbor, w)
+	err = writeSortedMap(m.Commands, (*AgentCommand).MarshalCbor, w)
+	if err != nil {
+		return err
+	}
+
+	return writeStringSlice(m.Servers, w)
 }
 
 // UnmarshalCbor decodes the request from its CBOR representation.
@@ -47,7 +53,7 @@ func (m *CreateAgentRequest) UnmarshalCbor(r io.Reader) error {
 	if err != nil {
 		return err
 	}
-	if l != 7 {
+	if l != 8 {
 		return errors.New("invalid message array length")
 	}
 
@@ -69,8 +75,14 @@ func (m *CreateAgentRequest) UnmarshalCbor(r io.Reader) error {
 		return err
 	}
 
+	servers, err := readStringSlice(r)
+	if err != nil {
+		return err
+	}
+
 	m.Extra = extra
 	m.Commands = commands
+	m.Servers = servers
 
 	return nil
 }
