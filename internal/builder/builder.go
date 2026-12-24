@@ -8,14 +8,16 @@ import (
 )
 
 const (
-	OS        = "OS"
-	Arch      = "ARCH"
-	Target    = "TARGET"
-	AgentID   = "FJ_AGENT_ID"
-	AgentName = "FJ_AGENT_NAME"
-	GatewayID = "FJ_GATEWAY_ID"
-	UserJWT   = "FJ_USER_JWT"
-	UserKey   = "FJ_USER_KEY"
+	OS           = "OS"
+	Arch         = "ARCH"
+	Target       = "TARGET"
+	AgentID      = "FJ_AGENT_ID"
+	AgentName    = "FJ_AGENT_NAME"
+	AgentServers = "FJ_AGENT_SERVERS"
+	AgentOptions = "FJ_AGENT_OPTIONS"
+	GatewayID    = "FJ_GATEWAY_ID"
+	UserJWT      = "FJ_USER_JWT"
+	UserKey      = "FJ_USER_KEY"
 )
 
 func Run(ctx context.Context, dir string, env map[string]string) (string, error) {
