@@ -98,6 +98,7 @@ func action(ctx context.Context, _ *cli.Command) error {
 	table.SetHeader([]formatter.Cell{
 		formatter.NewStringCell("NAME").WithBold(),
 		formatter.NewStringCell("GATEWAY").WithBold(),
+		formatter.NewStringCell("SERVERS").WithBold(),
 		formatter.NewStringCell("CREATED AT").WithBold(),
 	})
 
@@ -109,6 +110,7 @@ func action(ctx context.Context, _ *cli.Command) error {
 		table.AddRow([]formatter.Cell{
 			formatter.NewStringCell(agent.Name),
 			formatter.NewStringCell(gatewayName),
+			formatter.NewStringSliceCell(agent.Servers).WithSeparator(", "),
 			formatter.NewTimeCell(time.Unix(agent.CreatedAt, 0)).WithFormat("relative"),
 		})
 	}
@@ -116,7 +118,7 @@ func action(ctx context.Context, _ *cli.Command) error {
 	err := formatter.NewFormatter(
 		format,
 		formatter.WithNoColor(noColor),
-		formatter.WithSortByColumn(2, 0),
+		formatter.WithSortByColumn(3, 0),
 	).Write(os.Stdout, table)
 	if err != nil {
 		logger.ErrorContext(ctx, "Cannot write formatted output: %v", err)
