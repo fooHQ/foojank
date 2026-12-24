@@ -135,8 +135,6 @@ func TestValidateCreateAgentRequest(t *testing.T) {
 	valid := protodaemon.CreateAgentRequest{
 		Name:       "agent",
 		GatewayRef: "gw",
-		OS:         "linux",
-		Arch:       "amd64",
 		Servers:    []string{"alpha"},
 	}
 
@@ -185,24 +183,6 @@ func TestValidateCreateAgentRequest(t *testing.T) {
 				return req
 			}(),
 			wantIs: directory.ErrNameInvalid,
-		},
-		{
-			name: "empty os",
-			req: func() protodaemon.CreateAgentRequest {
-				req := valid
-				req.OS = ""
-				return req
-			}(),
-			wantErr: "os is required",
-		},
-		{
-			name: "empty arch",
-			req: func() protodaemon.CreateAgentRequest {
-				req := valid
-				req.Arch = ""
-				return req
-			}(),
-			wantErr: "arch is required",
 		},
 		{
 			name: "no servers",

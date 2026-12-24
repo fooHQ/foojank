@@ -12,22 +12,20 @@ type CreateAgentRequest struct {
 	Name        string
 	Description string
 	GatewayRef  string
-	OS          string
-	Arch        string
 	Extra       map[string]any
 	Commands    map[string]AgentCommand
 	Servers     []string
 }
 
 // MarshalCbor encodes the request as a CBOR array:
-// [name, description, gatewayRef, os, arch, extra, commands, servers].
+// [name, description, gatewayRef, extra, commands, servers].
 func (m *CreateAgentRequest) MarshalCbor(w io.Writer) error {
-	err := cboring.WriteArrayLength(8, w)
+	err := cboring.WriteArrayLength(6, w)
 	if err != nil {
 		return err
 	}
 
-	for _, s := range []string{m.Name, m.Description, m.GatewayRef, m.OS, m.Arch} {
+	for _, s := range []string{m.Name, m.Description, m.GatewayRef} {
 		err := cboring.WriteTextString(s, w)
 		if err != nil {
 			return err
@@ -53,11 +51,11 @@ func (m *CreateAgentRequest) UnmarshalCbor(r io.Reader) error {
 	if err != nil {
 		return err
 	}
-	if l != 8 {
+	if l != 6 {
 		return errors.New("invalid message array length")
 	}
 
-	for _, f := range []*string{&m.Name, &m.Description, &m.GatewayRef, &m.OS, &m.Arch} {
+	for _, f := range []*string{&m.Name, &m.Description, &m.GatewayRef} {
 		s, err := cboring.ReadTextString(r)
 		if err != nil {
 			return err

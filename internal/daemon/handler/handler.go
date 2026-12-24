@@ -532,8 +532,6 @@ func (h *Handler) CreateAgent(ctx context.Context, params map[string]string, req
 			Name: gateway.Name,
 		},
 		Config: directory.AgentBuildConfig{
-			OS:      req.OS,
-			Arch:    req.Arch,
 			UserJWT: agentJWT,
 			UserKey: string(agentSeed),
 			Extra:   extra,
@@ -565,8 +563,6 @@ func (h *Handler) CreateAgent(ctx context.Context, params map[string]string, req
 
 	resp, err := h.conf.Gateway.RegisterAgent(ctx, gateway.ID, protogw.RegisterAgentRequest{
 		AgentID: agent.ID,
-		OS:      agent.Config.OS,
-		Arch:    agent.Config.Arch,
 		Env:     agent.Config.Extra,
 	})
 	if err != nil {
@@ -622,8 +618,6 @@ func (h *Handler) GetAgent(ctx context.Context, params map[string]string, req pr
 				ID:   agent.Gateway.ID,
 				Name: agent.Gateway.Name,
 			},
-			OS:        agent.Config.OS,
-			Arch:      agent.Config.Arch,
 			JWT:       agent.Config.UserJWT,
 			Key:       agent.Config.UserKey,
 			Extra:     agent.Config.Extra,
@@ -652,8 +646,6 @@ func (h *Handler) ListAgents(ctx context.Context, params map[string]string, req 
 				ID:   entry.Gateway.ID,
 				Name: entry.Gateway.Name,
 			},
-			OS:        entry.Config.OS,
-			Arch:      entry.Config.Arch,
 			Servers:   entry.Servers,
 			CreatedAt: entry.CreatedAt.Unix(),
 		}

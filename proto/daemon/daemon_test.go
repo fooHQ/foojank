@@ -29,10 +29,8 @@ func TestMarshalUnmarshal(t *testing.T) {
 			ID:   "UDUMMYGATEWAYPUBLICKEY",
 			Name: "gw1",
 		},
-		OS:   "linux",
-		Arch: "amd64",
-		JWT:  "header.payload.sig",
-		Key:  "SUDUMMYAGENTSEED",
+		JWT: "header.payload.sig",
+		Key: "SUDUMMYAGENTSEED",
 		Extra: map[string]any{
 			"key1": "val1",
 			"key2": "val2",
@@ -226,8 +224,6 @@ func TestMarshalUnmarshal(t *testing.T) {
 				Name:        "web",
 				Description: "web agent",
 				GatewayRef:  "gw1",
-				OS:          "linux",
-				Arch:        "amd64",
 				Extra: map[string]any{
 					"key1":    "val1",
 					"key2":    "val2",
@@ -241,8 +237,6 @@ func TestMarshalUnmarshal(t *testing.T) {
 				Name:        "web",
 				Description: "web agent",
 				GatewayRef:  "gw1",
-				OS:          "linux",
-				Arch:        "amd64",
 				Extra: map[string]any{
 					"key1":    "val1",
 					"key2":    "val2",

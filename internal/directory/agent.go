@@ -107,8 +107,6 @@ type AgentDirectoryEntry struct {
 }
 
 type AgentBuildConfig struct {
-	OS      string         `json:"os"`
-	Arch    string         `json:"arch"`
 	UserJWT string         `json:"user_jwt"`
 	UserKey string         `json:"user_key"`
 	Extra   map[string]any `json:"extra"`
