@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"os"
-	"sort"
 	"strings"
 
 	"github.com/urfave/cli/v3"
@@ -114,14 +113,12 @@ func action(ctx context.Context, c *cli.Command) error {
 	table.SetHeader([]formatter.Cell{
 		formatter.NewStringCell("NAME").WithBold(),
 		formatter.NewStringCell("DESCRIPTION").WithBold(),
-		formatter.NewStringCell("FLAGS").WithBold(),
-		formatter.NewStringCell("ENVIRONMENT").WithBold(),
+		formatter.NewStringCell("ARGUMENTS").WithBold(),
 	})
 	table.AddRow([]formatter.Cell{
 		formatter.NewStringCell(commandName),
 		formatter.NewStringCell(command.Description),
-		formatter.NewStringSliceCell(formatFlags(command.Flags)).WithSeparator("\n"),
-		formatter.NewStringSliceCell(formatEnvironment(command.Environment)).WithSeparator("\n"),
+		formatter.NewStringSliceCell(formatArguments(command.Arguments)).WithSeparator("\n"),
 	})
 
 	err := formatter.NewFormatter(
@@ -137,49 +134,23 @@ func action(ctx context.Context, c *cli.Command) error {
 	return nil
 }
 
-func formatFlags(flags map[string]protodaemon.AgentCommandFlag) []string {
-	names := make([]string, 0, len(flags))
-	for name := range flags {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-
-	lines := make([]string, 0, len(names))
-	for _, name := range names {
-		flag := flags[name]
-		line := "--" + name
+func formatArguments(args []protodaemon.AgentArgument) []string {
+	lines := make([]string, 0, len(args))
+	for _, arg := range args {
+		line := arg.Name
 
 		var extras []string
-		if flag.Required {
-			extras = append(extras, "required")
+		if arg.Type != "" {
+			extras = append(extras, arg.Type)
 		}
-		if flag.Default != "" {
-			extras = append(extras, "default: "+flag.Default)
+		if arg.Required {
+			extras = append(extras, "required")
 		}
 		if len(extras) > 0 {
 			line += " (" + strings.Join(extras, ", ") + ")"
 		}
-		if flag.Description != "" {
-			line += ": " + flag.Description
-		}
-		lines = append(lines, line)
-	}
-	return lines
-}
-
-func formatEnvironment(env map[string]protodaemon.AgentCommandVar) []string {
-	names := make([]string, 0, len(env))
-	for name := range env {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-
-	lines := make([]string, 0, len(names))
-	for _, name := range names {
-		variable := env[name]
-		line := name + " = " + variable.Value
-		if variable.Description != "" {
-			line += " (" + variable.Description + ")"
+		if arg.Description != "" {
+			line += ": " + arg.Description
 		}
 		lines = append(lines, line)
 	}
