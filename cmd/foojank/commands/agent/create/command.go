@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"os"
-	"runtime"
 
 	petname "github.com/dustinkirkland/golang-petname"
 	"github.com/urfave/cli/v3"
@@ -38,14 +37,6 @@ func NewCommand() *cli.Command {
 			&cli.StringFlag{
 				Name:  flags.Description,
 				Usage: "agent description",
-			},
-			&cli.StringFlag{
-				Name:  flags.Os,
-				Usage: "target OS",
-			},
-			&cli.StringFlag{
-				Name:  flags.Arch,
-				Usage: "target architecture",
 			},
 			&cli.StringFlag{
 				Name:  flags.ServerURL,
@@ -98,8 +89,6 @@ func action(ctx context.Context, _ *cli.Command) (err error) {
 	logger := actions.GetLoggerFromContext(ctx)
 	srv := actions.GetServerFromContext(ctx)
 
-	targetOS, _ := conf.String(flags.Os)
-	targetArch, _ := conf.String(flags.Arch)
 	gatewayName, _ := conf.String(flags.Gateway)
 	agentName, _ := conf.String(flags.Name)
 	agentDesc, _ := conf.String(flags.Description)
@@ -117,20 +106,10 @@ func action(ctx context.Context, _ *cli.Command) (err error) {
 		agentName = petname.Generate(2, "-")
 	}
 
-	if targetOS == "" {
-		targetOS = runtime.GOOS
-	}
-
-	if targetArch == "" {
-		targetArch = runtime.GOARCH
-	}
-
 	_, err = client.CreateAgent(ctx, protodaemon.CreateAgentRequest{
 		Name:        agentName,
 		Description: agentDesc,
 		GatewayRef:  gatewayName,
-		OS:          targetOS,
-		Arch:        targetArch,
 		Extra:       prof.Options(),
 		Commands:    copyProfileCommands(prof.Commands()),
 		Servers:     prof.Servers(),
