@@ -108,6 +108,11 @@ func action(ctx context.Context, c *cli.Command) error {
 		gatewayName = agent.Gateway.ID
 	}
 
+	options := agent.Extra
+	if options == nil {
+		options = map[string]any{}
+	}
+
 	table := formatter.NewTable()
 	table.SetHeader([]formatter.Cell{
 		formatter.NewStringCell("ID").WithBold(),
@@ -116,10 +121,11 @@ func action(ctx context.Context, c *cli.Command) error {
 		formatter.NewStringCell("OS").WithBold(),
 		formatter.NewStringCell("ARCH").WithBold(),
 		formatter.NewStringCell("GATEWAY").WithBold(),
+		formatter.NewStringCell("SERVERS").WithBold(),
 		formatter.NewStringCell("JWT").WithBold(),
 		formatter.NewStringCell("KEY").WithBold(),
 		formatter.NewStringCell("CREATED AT").WithBold(),
-		formatter.NewStringCell("CONFIG").WithBold(),
+		formatter.NewStringCell("OPTIONS").WithBold(),
 	})
 
 	table.AddRow([]formatter.Cell{
@@ -129,10 +135,11 @@ func action(ctx context.Context, c *cli.Command) error {
 		formatter.NewStringCell(agent.OS),
 		formatter.NewStringCell(agent.Arch),
 		formatter.NewStringCell(gatewayName),
+		formatter.NewStringSliceCell(agent.Servers).WithSeparator("\n"),
 		formatter.NewStringCell(agent.JWT),
 		formatter.NewStringCell(agent.Key),
 		formatter.NewTimeCell(time.Unix(agent.CreatedAt, 0)),
-		formatter.NewStringMapCell(agent.Extra).WithKeyValueSeparator(" = ").WithSeparator("\n"),
+		formatter.NewJSONCell(options),
 	})
 
 	err := formatter.NewFormatter(
