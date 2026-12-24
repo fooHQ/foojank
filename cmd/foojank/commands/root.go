@@ -12,7 +12,6 @@ import (
 	"github.com/foohq/foojank/cmd/foojank/commands/credential"
 	"github.com/foohq/foojank/cmd/foojank/commands/gateway"
 	"github.com/foohq/foojank/cmd/foojank/commands/job"
-	"github.com/foohq/foojank/cmd/foojank/commands/profile"
 	"github.com/foohq/foojank/cmd/foojank/commands/role"
 	"github.com/foohq/foojank/cmd/foojank/commands/user"
 	"github.com/foohq/foojank/cmd/foojank/commands/volume"
@@ -38,7 +37,6 @@ func NewCommand() *cli.Command {
 			credential.NewCommand(),
 			gateway.NewCommand(),
 			job.NewCommand(),
-			profile.NewCommand(),
 			role.NewCommand(),
 			user.NewCommand(),
 			volume.NewCommand(),
