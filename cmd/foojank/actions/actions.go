@@ -17,7 +17,6 @@ import (
 	"github.com/foohq/foojank/internal/config"
 	"github.com/foohq/foojank/internal/configdir"
 	"github.com/foohq/foojank/internal/log"
-	"github.com/foohq/foojank/internal/profile"
 	protoinbox "github.com/foohq/foojank/proto/inbox"
 )
 
@@ -169,37 +168,6 @@ func LoadFlags(w io.Writer, validateFn func(conf *config.Config) error) cli.Befo
 	}
 }
 
-func LoadProfiles(w io.Writer) cli.BeforeFunc {
-	return func(ctx context.Context, c *cli.Command) (context.Context, error) {
-		if IsShellCompletion() {
-			w = io.Discard
-		}
-		conf := GetConfigFromContext(ctx)
-
-		configDir, ok := conf.String(flags.ConfigDir)
-		if !ok {
-			if IsShellCompletion() {
-				return ctx, nil
-			}
-			err := errors.New("cannot load profiles: configuration directory not set")
-			_, _ = fmt.Fprintf(w, "%s: %v\n", c.FullName(), err)
-			return ctx, err
-		}
-
-		profiles, err := configdir.ParseProfilesJSON(configDir)
-		if err != nil {
-			if IsShellCompletion() {
-				return ctx, nil
-			}
-			err = fmt.Errorf("cannot parse profiles: %w", err)
-			_, _ = fmt.Fprintf(w, "%s: %v\n", c.FullName(), err)
-			return ctx, err
-		}
-
-		return setProfilesToContext(ctx, profiles), nil
-	}
-}
-
 func SetupLogger(_ io.Writer) cli.BeforeFunc {
 	return func(ctx context.Context, _ *cli.Command) (context.Context, error) {
 		conf := GetConfigFromContext(ctx)
@@ -283,10 +251,9 @@ func CommandNotFound(_ context.Context, c *cli.Command, s string) {
 type contextKey string
 
 var (
-	configKey   contextKey = "foojank:config"
-	loggerKey   contextKey = "foojank:logger"
-	profilesKey contextKey = "foojank:profiles"
-	serverKey   contextKey = "foojank:server"
+	configKey contextKey = "foojank:config"
+	loggerKey contextKey = "foojank:logger"
+	serverKey contextKey = "foojank:server"
 )
 
 func GetConfigFromContext(ctx context.Context) *config.Config {
@@ -300,11 +267,6 @@ func GetLoggerFromContext(ctx context.Context) *log.Logger {
 	return logger
 }
 
-func GetProfilesFromContext(ctx context.Context) *profile.Profiles {
-	profs := ctx.Value(profilesKey).(*profile.Profiles)
-	return profs
-}
-
 func GetServerFromContext(ctx context.Context) *server.Client {
 	srv := ctx.Value(serverKey).(*server.Client)
 	return srv
@@ -316,10 +278,6 @@ func setConfigToContext(ctx context.Context, conf *config.Config) context.Contex
 
 func setLoggerToContext(ctx context.Context, logger *log.Logger) context.Context {
 	return context.WithValue(ctx, loggerKey, logger)
-}
-
-func setProfilesToContext(ctx context.Context, profs *profile.Profiles) context.Context {
-	return context.WithValue(ctx, profilesKey, profs)
 }
 
 func setServerToContext(ctx context.Context, srv *server.Client) context.Context {

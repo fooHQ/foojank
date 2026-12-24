@@ -18,7 +18,6 @@ import (
 	"github.com/foohq/foojank/internal/auth"
 	"github.com/foohq/foojank/internal/authdir"
 	"github.com/foohq/foojank/internal/formatter"
-	"github.com/foohq/foojank/internal/profile"
 	protodaemon "github.com/foohq/foojank/proto/daemon"
 	protoinbox "github.com/foohq/foojank/proto/inbox"
 )
@@ -54,14 +53,6 @@ func CompleteGatewayName(ctx context.Context, c *cli.Command) {
 	ctx, cancel := completionContext(ctx)
 	defer cancel()
 	completeName(ctx, c, listGatewayNames)
-}
-
-// CompleteProfileName is a ShellComplete func for commands that take a single
-// profile name. Flags are still completed after a positional argument.
-func CompleteProfileName(ctx context.Context, c *cli.Command) {
-	ctx, cancel := completionContext(ctx)
-	defer cancel()
-	completeName(ctx, c, listProfileNames)
 }
 
 // CompleteCredentialName is a ShellComplete func for commands that take a single
@@ -594,30 +585,6 @@ func listCredentialNames(_ context.Context) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	sort.Strings(names)
-
-	lines := make([]string, 0, len(names))
-	for _, name := range names {
-		line := completionLine(name, "")
-		if line == "" {
-			continue
-		}
-		lines = append(lines, line)
-	}
-	return lines, nil
-}
-
-func listProfileNames(ctx context.Context) ([]string, error) {
-	v := ctx.Value(profilesKey)
-	if v == nil {
-		return nil, errors.New("profiles not loaded")
-	}
-	profs, ok := v.(*profile.Profiles)
-	if !ok {
-		return nil, errors.New("profiles not loaded")
-	}
-
-	names := profs.List()
 	sort.Strings(names)
 
 	lines := make([]string, 0, len(names))
