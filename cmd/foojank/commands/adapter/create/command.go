@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"os"
-	"strings"
 
 	"github.com/urfave/cli/v3"
 
@@ -32,10 +31,6 @@ func NewCommand() *cli.Command {
 			&cli.StringFlag{
 				Name:  flags.Gateway,
 				Usage: "gateway name",
-			},
-			&cli.StringSliceFlag{
-				Name:  flags.Variable,
-				Usage: "config key=value",
 			},
 			&cli.StringFlag{
 				Name:  flags.ServerURL,
@@ -91,7 +86,6 @@ func action(ctx context.Context, _ *cli.Command) (err error) {
 	adapterName, _ := conf.String(flags.Name)
 	adapterDesc, _ := conf.String(flags.Description)
 	gatewayRef, _ := conf.String(flags.Gateway)
-	setVars, _ := conf.StringSlice(flags.Variable)
 
 	client := daemon.New(srv)
 
@@ -99,7 +93,6 @@ func action(ctx context.Context, _ *cli.Command) (err error) {
 		Name:        adapterName,
 		Description: adapterDesc,
 		GatewayRef:  gatewayRef,
-		Config:      parseKVPairs(setVars),
 	})
 	if err != nil {
 		logger.ErrorContext(ctx, "Cannot create adapter: %v", err)
@@ -109,19 +102,6 @@ func action(ctx context.Context, _ *cli.Command) (err error) {
 	logger.InfoContext(ctx, "Adapter %q has been created!", adapterName)
 
 	return nil
-}
-
-func parseKVPairs(pairs []string) map[string]any {
-	env := make(map[string]any, len(pairs))
-	for _, pair := range pairs {
-		parts := strings.SplitN(pair, "=", 2)
-		var v string
-		if len(parts) > 1 {
-			v = parts[1]
-		}
-		env[strings.TrimSpace(parts[0])] = v
-	}
-	return env
 }
 
 func validateConfiguration(conf *config.Config) error {
