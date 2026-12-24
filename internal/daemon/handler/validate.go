@@ -51,12 +51,6 @@ func ValidateCreateAgentRequest(req protodaemon.CreateAgentRequest) error {
 	if err != nil {
 		return err
 	}
-	if req.OS == "" {
-		return errors.New("os is required")
-	}
-	if req.Arch == "" {
-		return errors.New("arch is required")
-	}
 	if len(req.Servers) == 0 {
 		return errors.New("server is required")
 	}
