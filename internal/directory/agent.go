@@ -101,6 +101,7 @@ type AgentDirectoryEntry struct {
 	Gateway     EntryRef                `json:"gateway"`
 	Config      AgentBuildConfig        `json:"config"`
 	Commands    map[string]AgentCommand `json:"commands,omitempty"`
+	Servers     []string                `json:"servers,omitempty"`
 	CreatedAt   time.Time               `json:"created_at"`
 	Revision    uint64                  `json:"-"`
 }
