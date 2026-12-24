@@ -1,6 +1,8 @@
 package formatter
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
 	"sort"
 	"strconv"
@@ -127,6 +129,35 @@ func (c StringMapCell) String() string {
 		pairs = append(pairs, k+c.kvSep+c.values[k])
 	}
 	return strings.Join(pairs, c.sep)
+}
+
+// JSONCell holds a value that is shown as JSON. Text output is pretty-printed
+// JSON. The JSON formatter uses Value so the object is encoded once.
+type JSONCell struct {
+	StringCell
+	value any
+}
+
+func NewJSONCell(value any) JSONCell {
+	return JSONCell{
+		value: value,
+	}
+}
+
+func (c JSONCell) Value() any {
+	return c.value
+}
+
+func (c JSONCell) String() string {
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	enc.SetIndent("", "  ")
+	err := enc.Encode(c.value)
+	if err != nil {
+		return err.Error()
+	}
+	return strings.TrimSuffix(buf.String(), "\n")
 }
 
 type UintCell struct {
