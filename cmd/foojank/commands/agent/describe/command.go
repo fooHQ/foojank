@@ -121,7 +121,6 @@ func action(ctx context.Context, c *cli.Command) error {
 		formatter.NewStringCell("GATEWAY").WithBold(),
 		formatter.NewStringCell("SERVERS").WithBold(),
 		formatter.NewStringCell("JWT").WithBold(),
-		formatter.NewStringCell("KEY").WithBold(),
 		formatter.NewStringCell("CREATED AT").WithBold(),
 		formatter.NewStringCell("OPTIONS").WithBold(),
 	})
@@ -133,7 +132,6 @@ func action(ctx context.Context, c *cli.Command) error {
 		formatter.NewStringCell(gatewayName),
 		formatter.NewStringSliceCell(agent.Servers).WithSeparator("\n"),
 		formatter.NewStringCell(agent.JWT),
-		formatter.NewStringCell(agent.Key),
 		formatter.NewTimeCell(time.Unix(agent.CreatedAt, 0)),
 		formatter.NewJSONCell(options),
 	})
