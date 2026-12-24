@@ -2,8 +2,8 @@ package build
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
-	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -28,6 +28,14 @@ func NewCommand() *cli.Command {
 				Name:      flags.SourceDir,
 				Usage:     "source directory",
 				TakesFile: true,
+			},
+			&cli.StringFlag{
+				Name:  flags.Os,
+				Usage: "target OS",
+			},
+			&cli.StringFlag{
+				Name:  flags.Arch,
+				Usage: "target architecture",
 			},
 			&cli.StringFlag{
 				Name:      flags.Output,
@@ -88,6 +96,8 @@ func action(ctx context.Context, c *cli.Command) (err error) {
 
 	outputName, _ := conf.String(flags.Output)
 	sourceDir, _ := conf.String(flags.SourceDir)
+	targetOS, _ := conf.String(flags.Os)
+	targetArch, _ := conf.String(flags.Arch)
 
 	if c.Args().Len() < 1 {
 		logger.ErrorContext(ctx, "Command expects the following arguments: %s", c.ArgsUsage)
@@ -114,25 +124,32 @@ func action(ctx context.Context, c *cli.Command) (err error) {
 	if outputName == "" {
 		outputName = agent.Name
 	}
-	outputPath := createTargetPath(agent.OS, outputName)
 
-	// Prepare builder environment.
-	// IMPORTANT: make sure mandatory variables such as OS, Arch, etc. are copied as last to prevent being overwritten
-	// by variables from .Extra.
-	env := make(map[string]string)
-	maps.Copy(env, agent.Extra)
-	maps.Copy(env, map[string]string{
-		builder.OS:        agent.OS,
-		builder.Arch:      agent.Arch,
-		builder.Target:    outputPath,
-		builder.AgentID:   agent.ID,
-		builder.AgentName: agent.Name,
-		builder.GatewayID: agent.Gateway.ID,
-		builder.UserJWT:   agent.JWT,
-		builder.UserKey:   agent.Key,
+	outputPath := createTargetPath(targetOS, outputName)
+
+	optionsPath, err := writeAgentOptions(agent.Extra)
+	if err != nil {
+		logger.ErrorContext(ctx, "Cannot write agent options: %v", err)
+		return err
+	}
+	defer func() {
+		_ = os.Remove(optionsPath)
+	}()
+
+	servers := strings.Join(agent.Servers, ",")
+
+	output, err := builder.Run(ctx, sourceDir, map[string]string{
+		builder.OS:           targetOS,
+		builder.Arch:         targetArch,
+		builder.Target:       outputPath,
+		builder.AgentID:      agent.ID,
+		builder.AgentName:    agent.Name,
+		builder.AgentServers: servers,
+		builder.AgentOptions: optionsPath,
+		builder.GatewayID:    agent.Gateway.ID,
+		builder.UserJWT:      agent.JWT,
+		builder.UserKey:      agent.Key,
 	})
-
-	output, err := builder.Run(ctx, sourceDir, env)
 	if err != nil {
 		lines := strings.SplitSeq(output, "\n")
 		for line := range lines {
@@ -150,15 +167,50 @@ func action(ctx context.Context, c *cli.Command) (err error) {
 		if err == nil {
 			return
 		}
-		err := os.Remove(outputName)
+		err := os.Remove(outputPath)
 		if err != nil {
-			logger.WarnContext(ctx, "Cannot remove executable file %q: %v", outputName, err)
+			logger.WarnContext(ctx, "Cannot remove executable file %q: %v", outputPath, err)
 		}
 	}()
 
 	logger.InfoContext(ctx, "Agent %q has been built - %s!", agentName, outputPath)
 
 	return nil
+}
+
+func writeAgentOptions(options map[string]any) (string, error) {
+	if options == nil {
+		options = make(map[string]any)
+	}
+
+	b, err := json.Marshal(options)
+	if err != nil {
+		return "", err
+	}
+
+	name, err := createTempFile()
+	if err != nil {
+		return "", err
+	}
+
+	err = os.WriteFile(name, b, 0600)
+	if err != nil {
+		_ = os.Remove(name)
+		return "", err
+	}
+
+	return name, nil
+}
+
+func createTempFile() (string, error) {
+	f, err := os.CreateTemp("", "fj-agent-options-*.json")
+	if err != nil {
+		return "", err
+	}
+	defer func() {
+		_ = f.Close()
+	}()
+	return f.Name(), nil
 }
 
 func createTargetPath(os, name string) string {
@@ -175,6 +227,8 @@ func createTargetPath(os, name string) string {
 func validateConfiguration(conf *config.Config) error {
 	for _, opt := range []string{
 		flags.SourceDir,
+		flags.Os,
+		flags.Arch,
 		flags.ServerURL,
 		flags.Credential,
 	} {
@@ -183,6 +237,16 @@ func validateConfiguration(conf *config.Config) error {
 			v, ok := conf.String(opt)
 			if !ok || v == "" {
 				return errors.New("source directory not configured")
+			}
+		case flags.Os:
+			v, ok := conf.String(opt)
+			if !ok || v == "" {
+				return errors.New("os not configured")
+			}
+		case flags.Arch:
+			v, ok := conf.String(opt)
+			if !ok || v == "" {
+				return errors.New("arch not configured")
 			}
 		case flags.ServerURL:
 			v, ok := conf.String(opt)
