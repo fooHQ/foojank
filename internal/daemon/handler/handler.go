@@ -539,6 +539,7 @@ func (h *Handler) CreateAgent(ctx context.Context, params map[string]string, req
 			Extra:   extra,
 		},
 		Commands:  copyProtoCommands(req.Commands),
+		Servers:   req.Servers,
 		CreatedAt: time.Now().UTC(),
 	})
 	if err != nil {
@@ -627,6 +628,7 @@ func (h *Handler) GetAgent(ctx context.Context, params map[string]string, req pr
 			Key:       agent.Config.UserKey,
 			Extra:     agent.Config.Extra,
 			Commands:  copyDirectoryCommands(agent.Commands),
+			Servers:   agent.Servers,
 			CreatedAt: agent.CreatedAt.Unix(),
 		},
 	}
@@ -652,6 +654,7 @@ func (h *Handler) ListAgents(ctx context.Context, params map[string]string, req 
 			},
 			OS:        entry.Config.OS,
 			Arch:      entry.Config.Arch,
+			Servers:   entry.Servers,
 			CreatedAt: entry.CreatedAt.Unix(),
 		}
 	}

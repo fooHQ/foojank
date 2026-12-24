@@ -137,6 +137,7 @@ func TestValidateCreateAgentRequest(t *testing.T) {
 		GatewayRef: "gw",
 		OS:         "linux",
 		Arch:       "amd64",
+		Servers:    []string{"alpha"},
 	}
 
 	tests := []struct {
@@ -202,6 +203,15 @@ func TestValidateCreateAgentRequest(t *testing.T) {
 				return req
 			}(),
 			wantErr: "arch is required",
+		},
+		{
+			name: "no servers",
+			req: func() protodaemon.CreateAgentRequest {
+				req := valid
+				req.Servers = nil
+				return req
+			}(),
+			wantErr: "server is required",
 		},
 		{
 			name: "valid with commands",
