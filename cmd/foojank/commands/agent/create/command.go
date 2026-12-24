@@ -133,6 +133,7 @@ func action(ctx context.Context, _ *cli.Command) (err error) {
 		Arch:        targetArch,
 		Extra:       prof.Options(),
 		Commands:    copyProfileCommands(prof.Commands()),
+		Servers:     prof.Servers(),
 	})
 	if err != nil {
 		logger.ErrorContext(ctx, "Cannot create agent: %v", err)
