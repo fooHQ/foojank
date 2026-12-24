@@ -22,8 +22,6 @@ func TestMarshalUnmarshal(t *testing.T) {
 			name: "RegisterAgentRequest",
 			input: gateway.RegisterAgentRequest{
 				AgentID: "agent1",
-				OS:      "linux",
-				Arch:    "amd64",
 				Env: map[string]any{
 					"key1":    "val1",
 					"key2":    "val2",
@@ -33,8 +31,6 @@ func TestMarshalUnmarshal(t *testing.T) {
 			},
 			want: gateway.RegisterAgentRequest{
 				AgentID: "agent1",
-				OS:      "linux",
-				Arch:    "amd64",
 				Env: map[string]any{
 					"key1":    "val1",
 					"key2":    "val2",

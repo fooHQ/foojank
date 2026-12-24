@@ -8,27 +8,22 @@ import (
 )
 
 // RegisterAgentRequest is a request to register an agent with the gateway.
-// OS and Arch select the build target; Env holds the user-provided part of
-// the environment the agent is compiled with.
+// Env holds the user-provided part of the environment the agent is compiled with.
 type RegisterAgentRequest struct {
 	AgentID string
-	OS      string
-	Arch    string
 	Env     map[string]any
 }
 
-// MarshalCbor encodes the request as a CBOR array: [agentID, os, arch, env].
+// MarshalCbor encodes the request as a CBOR array: [agentID, env].
 func (m *RegisterAgentRequest) MarshalCbor(w io.Writer) error {
-	err := cboring.WriteArrayLength(4, w)
+	err := cboring.WriteArrayLength(2, w)
 	if err != nil {
 		return err
 	}
 
-	for _, s := range []string{m.AgentID, m.OS, m.Arch} {
-		err := cboring.WriteTextString(s, w)
-		if err != nil {
-			return err
-		}
+	err = cboring.WriteTextString(m.AgentID, w)
+	if err != nil {
+		return err
 	}
 
 	return writeAnyMap(m.Env, w)
@@ -40,22 +35,21 @@ func (m *RegisterAgentRequest) UnmarshalCbor(r io.Reader) error {
 	if err != nil {
 		return err
 	}
-	if l != 4 {
+	if l != 2 {
 		return errors.New("invalid message array length")
 	}
 
-	for _, f := range []*string{&m.AgentID, &m.OS, &m.Arch} {
-		s, err := cboring.ReadTextString(r)
-		if err != nil {
-			return err
-		}
-		*f = s
+	agentID, err := cboring.ReadTextString(r)
+	if err != nil {
+		return err
 	}
 
 	env, err := readAnyMap(r)
 	if err != nil {
 		return err
 	}
+
+	m.AgentID = agentID
 	m.Env = env
 
 	return nil
