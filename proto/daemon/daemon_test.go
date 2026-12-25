@@ -71,7 +71,7 @@ func TestMarshalUnmarshal(t *testing.T) {
 		},
 		Host: "127.0.0.1",
 		Port: 8080,
-		Config: map[string]any{
+		Extra: map[string]any{
 			"blob":     []byte{0x01, 0x02},
 			"count":    int64(2),
 			"enabled":  true,
@@ -1022,7 +1022,7 @@ func TestMarshalUnmarshal(t *testing.T) {
 				GatewayRef:  "gw1",
 				Host:        "127.0.0.1",
 				Port:        8080,
-				Config:      testAdapter.Config,
+				Extra:       testAdapter.Extra,
 			},
 			want: daemon.CreateAdapterRequest{
 				Name:        "azqueue",
@@ -1030,13 +1030,13 @@ func TestMarshalUnmarshal(t *testing.T) {
 				GatewayRef:  "gw1",
 				Host:        "127.0.0.1",
 				Port:        8080,
-				Config:      testAdapter.Config,
+				Extra:       testAdapter.Extra,
 			},
 		},
 		{
 			name: "CreateAdapterRequest with empty fields",
 			input: daemon.CreateAdapterRequest{
-				Config: map[string]any{},
+				Extra: map[string]any{},
 			},
 			want: daemon.CreateAdapterRequest{},
 		},
@@ -1384,9 +1384,9 @@ func TestDeleteAdapterSubject(t *testing.T) {
 	require.Equal(t, "FJ.DAEMON.RPC.ADAPTER.DELETE", got)
 }
 
-func TestAdapterConfigUnsupportedValue(t *testing.T) {
+func TestAdapterExtraUnsupportedValue(t *testing.T) {
 	_, err := daemon.Marshal(daemon.CreateAdapterRequest{
-		Config: map[string]any{"bad": struct{}{}},
+		Extra: map[string]any{"bad": struct{}{}},
 	})
 	require.Error(t, err)
 }
