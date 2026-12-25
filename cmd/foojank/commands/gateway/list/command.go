@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"time"
 
 	"github.com/urfave/cli/v3"
 
@@ -97,18 +98,20 @@ func action(ctx context.Context, _ *cli.Command) error {
 	table.SetHeader([]formatter.Cell{
 		formatter.NewStringCell("NAME").WithBold(),
 		formatter.NewStringCell("DESCRIPTION").WithBold(),
+		formatter.NewStringCell("CREATED AT").WithBold(),
 	})
 	for _, gateway := range gateways {
 		table.AddRow([]formatter.Cell{
 			formatter.NewStringCell(gateway.Name),
 			formatter.NewStringCell(gateway.Description),
+			formatter.NewTimeCell(time.Unix(gateway.CreatedAt, 0)).WithFormat("relative"),
 		})
 	}
 
 	err := formatter.NewFormatter(
 		format,
 		formatter.WithNoColor(noColor),
-		formatter.WithSortByColumn(0),
+		formatter.WithSortByColumn(2, 0),
 	).Write(os.Stdout, table)
 	if err != nil {
 		logger.ErrorContext(ctx, "Cannot write formatted output: %v", err)

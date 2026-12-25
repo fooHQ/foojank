@@ -3,6 +3,7 @@ package directory
 import (
 	"context"
 	"encoding/json"
+	"time"
 
 	"github.com/nats-io/nats.go/jetstream"
 )
@@ -100,5 +101,6 @@ type GatewayDirectoryEntry struct {
 	PublicKey   string            `json:"public_key"`
 	JWT         string            `json:"jwt"`
 	Extra       map[string]string `json:"extra"`
+	CreatedAt   time.Time         `json:"created_at"`
 	Revision    uint64            `json:"-"`
 }

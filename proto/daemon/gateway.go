@@ -15,12 +15,13 @@ type Gateway struct {
 	PublicKey   string
 	JWT         string
 	Extra       map[string]string
+	CreatedAt   int64
 }
 
 // MarshalCbor encodes the gateway as a CBOR array:
-// [id, name, description, publicKey, jwt, extra].
+// [id, name, description, publicKey, jwt, extra, createdAt].
 func (m *Gateway) MarshalCbor(w io.Writer) error {
-	err := cboring.WriteArrayLength(6, w)
+	err := cboring.WriteArrayLength(7, w)
 	if err != nil {
 		return err
 	}
@@ -32,7 +33,12 @@ func (m *Gateway) MarshalCbor(w io.Writer) error {
 		}
 	}
 
-	return writeStringMap(m.Extra, w)
+	err = writeStringMap(m.Extra, w)
+	if err != nil {
+		return err
+	}
+
+	return cboring.WriteInt(m.CreatedAt, w)
 }
 
 // UnmarshalCbor decodes the gateway from its CBOR representation.
@@ -41,7 +47,7 @@ func (m *Gateway) UnmarshalCbor(r io.Reader) error {
 	if err != nil {
 		return err
 	}
-	if l != 6 {
+	if l != 7 {
 		return errors.New("invalid message array length")
 	}
 
@@ -57,7 +63,14 @@ func (m *Gateway) UnmarshalCbor(r io.Reader) error {
 	if err != nil {
 		return err
 	}
+
+	createdAt, err := cboring.ReadInt(r)
+	if err != nil {
+		return err
+	}
+
 	m.Extra = extra
+	m.CreatedAt = createdAt
 
 	return nil
 }

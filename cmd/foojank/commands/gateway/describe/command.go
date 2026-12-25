@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"time"
 
 	"github.com/urfave/cli/v3"
 
@@ -109,6 +110,7 @@ func action(ctx context.Context, c *cli.Command) error {
 		formatter.NewStringCell("DESCRIPTION").WithBold(),
 		formatter.NewStringCell("JWT").WithBold(),
 		formatter.NewStringCell("PUBLIC KEY").WithBold(),
+		formatter.NewStringCell("CREATED AT").WithBold(),
 		formatter.NewStringCell("CONFIG").WithBold(),
 	})
 	table.AddRow([]formatter.Cell{
@@ -117,6 +119,7 @@ func action(ctx context.Context, c *cli.Command) error {
 		formatter.NewStringCell(gateway.Description),
 		formatter.NewStringCell(gateway.JWT),
 		formatter.NewStringCell(gateway.PublicKey),
+		formatter.NewTimeCell(time.Unix(gateway.CreatedAt, 0)),
 		formatter.NewStringMapCell(gateway.Extra).WithKeyValueSeparator(" = ").WithSeparator("\n"),
 	})
 
