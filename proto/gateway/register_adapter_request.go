@@ -8,15 +8,15 @@ import (
 )
 
 // RegisterAdapterRequest is a request to register an adapter with the gateway.
-// Config holds the user-provided part of the adapter configuration.
+// Extra holds the user-provided part of the adapter configuration.
 type RegisterAdapterRequest struct {
 	AdapterID string
 	Host      string
 	Port      int
-	Config    map[string]any
+	Extra     map[string]any
 }
 
-// MarshalCbor encodes the request as a CBOR array: [adapterID, host, port, config].
+// MarshalCbor encodes the request as a CBOR array: [adapterID, host, port, extra].
 func (m *RegisterAdapterRequest) MarshalCbor(w io.Writer) error {
 	err := cboring.WriteArrayLength(4, w)
 	if err != nil {
@@ -38,7 +38,7 @@ func (m *RegisterAdapterRequest) MarshalCbor(w io.Writer) error {
 		return err
 	}
 
-	return writeAnyMap(m.Config, w)
+	return writeAnyMap(m.Extra, w)
 }
 
 // UnmarshalCbor decodes the request from its CBOR representation.
@@ -66,7 +66,7 @@ func (m *RegisterAdapterRequest) UnmarshalCbor(r io.Reader) error {
 		return err
 	}
 
-	config, err := readAnyMap(r)
+	extra, err := readAnyMap(r)
 	if err != nil {
 		return err
 	}
@@ -74,7 +74,7 @@ func (m *RegisterAdapterRequest) UnmarshalCbor(r io.Reader) error {
 	m.AdapterID = adapterID
 	m.Host = host
 	m.Port = int(port)
-	m.Config = config
+	m.Extra = extra
 
 	return nil
 }

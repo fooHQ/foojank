@@ -7,22 +7,22 @@ import (
 	"github.com/dtn7/cboring"
 )
 
-// RegisterAdapterResponse is a response to a RegisterAdapterRequest. Config
+// RegisterAdapterResponse is a response to a RegisterAdapterRequest. Extra
 // holds the gateway-provided part of the configuration, which is merged with
 // the configuration from the request.
 type RegisterAdapterResponse struct {
-	Config map[string]any
-	Error  error
+	Extra map[string]any
+	Error error
 }
 
-// MarshalCbor encodes the response as a CBOR array: [config, error].
+// MarshalCbor encodes the response as a CBOR array: [extra, error].
 func (m *RegisterAdapterResponse) MarshalCbor(w io.Writer) error {
 	err := cboring.WriteArrayLength(2, w)
 	if err != nil {
 		return err
 	}
 
-	err = writeAnyMap(m.Config, w)
+	err = writeAnyMap(m.Extra, w)
 	if err != nil {
 		return err
 	}
@@ -40,11 +40,11 @@ func (m *RegisterAdapterResponse) UnmarshalCbor(r io.Reader) error {
 		return errors.New("invalid message array length")
 	}
 
-	config, err := readAnyMap(r)
+	extra, err := readAnyMap(r)
 	if err != nil {
 		return err
 	}
-	m.Config = config
+	m.Extra = extra
 
 	respErr, err := readError(r)
 	if err != nil {

@@ -563,7 +563,7 @@ func (h *Handler) CreateAgent(ctx context.Context, params map[string]string, req
 
 	resp, err := h.conf.Gateway.RegisterAgent(ctx, gateway.ID, protogw.RegisterAgentRequest{
 		AgentID: agent.ID,
-		Config:  agent.Config.Extra,
+		Extra:   agent.Config.Extra,
 	})
 	if err != nil {
 		h.logger.ErrorContext(ctx, "Cannot register agent: %v", err)
@@ -944,7 +944,7 @@ func (h *Handler) CreateAdapter(ctx context.Context, params map[string]string, r
 		},
 		Host:      req.Host,
 		Port:      req.Port,
-		Config:    req.Config,
+		Extra:     req.Extra,
 		CreatedAt: time.Now().UTC(),
 	})
 	if err != nil {
@@ -972,7 +972,7 @@ func (h *Handler) CreateAdapter(ctx context.Context, params map[string]string, r
 		AdapterID: adapter.ID,
 		Host:      adapter.Host,
 		Port:      adapter.Port,
-		Config:    adapter.Config,
+		Extra:     adapter.Extra,
 	})
 	if err != nil {
 		h.logger.ErrorContext(ctx, "Cannot register adapter: %v", err)
@@ -981,10 +981,10 @@ func (h *Handler) CreateAdapter(ctx context.Context, params map[string]string, r
 		}
 	}
 
-	if adapter.Config == nil {
-		adapter.Config = make(map[string]any)
+	if adapter.Extra == nil {
+		adapter.Extra = make(map[string]any)
 	}
-	maps.Copy(adapter.Config, resp.Config)
+	maps.Copy(adapter.Extra, resp.Extra)
 
 	_, err = h.conf.AdapterDirectory.Update(ctx, adapter)
 	if err != nil {
@@ -1030,7 +1030,7 @@ func (h *Handler) GetAdapter(ctx context.Context, params map[string]string, req 
 			},
 			Host:      adapter.Host,
 			Port:      adapter.Port,
-			Config:    adapter.Config,
+			Extra:     adapter.Extra,
 			CreatedAt: adapter.CreatedAt.Unix(),
 		},
 	}
@@ -1056,7 +1056,7 @@ func (h *Handler) ListAdapters(ctx context.Context, params map[string]string, re
 			},
 			Host:      entry.Host,
 			Port:      entry.Port,
-			Config:    entry.Config,
+			Extra:     entry.Extra,
 			CreatedAt: entry.CreatedAt.Unix(),
 		}
 	}

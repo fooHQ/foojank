@@ -108,7 +108,7 @@ func action(ctx context.Context, _ *cli.Command) (err error) {
 		GatewayRef:  gatewayRef,
 		Host:        prof.Bind().Host(),
 		Port:        prof.Bind().Port(),
-		Config:      prof.Options(),
+		Extra:       prof.Options(),
 	})
 	if err != nil {
 		logger.ErrorContext(ctx, "Cannot create adapter: %v", err)

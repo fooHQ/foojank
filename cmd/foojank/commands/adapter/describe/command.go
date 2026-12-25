@@ -121,7 +121,7 @@ func action(ctx context.Context, c *cli.Command) error {
 		formatter.NewStringCell(gatewayName(adapter)),
 		formatter.NewStringCell(formatHostPort(adapter)),
 		formatter.NewTimeCell(time.Unix(adapter.CreatedAt, 0)),
-		formatter.NewStringMapCell(configStrings(adapter.Config)).WithKeyValueSeparator(" = ").WithSeparator("\n"),
+		formatter.NewStringMapCell(extraStrings(adapter.Extra)).WithKeyValueSeparator(" = ").WithSeparator("\n"),
 	})
 
 	err := formatter.NewFormatter(
@@ -148,12 +148,12 @@ func formatHostPort(adapter protodaemon.Adapter) string {
 	return fmt.Sprintf("%s:%d", adapter.Host, adapter.Port)
 }
 
-func configStrings(config map[string]any) map[string]string {
-	if len(config) == 0 {
+func extraStrings(extra map[string]any) map[string]string {
+	if len(extra) == 0 {
 		return nil
 	}
-	out := make(map[string]string, len(config))
-	for k, v := range config {
+	out := make(map[string]string, len(extra))
+	for k, v := range extra {
 		if v == nil {
 			out[k] = ""
 			continue

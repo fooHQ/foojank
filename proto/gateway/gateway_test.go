@@ -22,7 +22,7 @@ func TestMarshalUnmarshal(t *testing.T) {
 			name: "RegisterAgentRequest",
 			input: gateway.RegisterAgentRequest{
 				AgentID: "agent1",
-				Config: map[string]any{
+				Extra: map[string]any{
 					"key1":    "val1",
 					"key2":    "val2",
 					"count":   int64(2),
@@ -31,7 +31,7 @@ func TestMarshalUnmarshal(t *testing.T) {
 			},
 			want: gateway.RegisterAgentRequest{
 				AgentID: "agent1",
-				Config: map[string]any{
+				Extra: map[string]any{
 					"key1":    "val1",
 					"key2":    "val2",
 					"count":   int64(2),
@@ -43,11 +43,11 @@ func TestMarshalUnmarshal(t *testing.T) {
 			name: "RegisterAgentRequest with empty fields",
 			input: gateway.RegisterAgentRequest{
 				AgentID: "",
-				Config:  map[string]any{},
+				Extra:   map[string]any{},
 			},
 			want: gateway.RegisterAgentRequest{
 				AgentID: "",
-				Config:  nil,
+				Extra:   nil,
 			},
 		},
 		{
@@ -70,7 +70,7 @@ func TestMarshalUnmarshal(t *testing.T) {
 				AdapterID: "adapter1",
 				Host:      "127.0.0.1",
 				Port:      8080,
-				Config: map[string]any{
+				Extra: map[string]any{
 					"enabled":  true,
 					"endpoint": "https://example",
 					"retries":  int64(3),
@@ -80,7 +80,7 @@ func TestMarshalUnmarshal(t *testing.T) {
 				AdapterID: "adapter1",
 				Host:      "127.0.0.1",
 				Port:      8080,
-				Config: map[string]any{
+				Extra: map[string]any{
 					"enabled":  true,
 					"endpoint": "https://example",
 					"retries":  int64(3),
@@ -90,17 +90,17 @@ func TestMarshalUnmarshal(t *testing.T) {
 		{
 			name: "RegisterAdapterRequest with empty fields",
 			input: gateway.RegisterAdapterRequest{
-				Config: map[string]any{},
+				Extra: map[string]any{},
 			},
 			want: gateway.RegisterAdapterRequest{},
 		},
 		{
 			name: "RegisterAdapterResponse",
 			input: gateway.RegisterAdapterResponse{
-				Config: map[string]any{"token": "abc"},
+				Extra: map[string]any{"token": "abc"},
 			},
 			want: gateway.RegisterAdapterResponse{
-				Config: map[string]any{"token": "abc"},
+				Extra: map[string]any{"token": "abc"},
 			},
 		},
 		{
@@ -391,16 +391,16 @@ func TestUnregisterAdapterSubject(t *testing.T) {
 	require.Equal(t, "FJ.GATEWAY.gateway1.RPC.ADAPTER.UNREGISTER", got)
 }
 
-func TestRegisterAdapterConfigUnsupportedValue(t *testing.T) {
+func TestRegisterAdapterExtraUnsupportedValue(t *testing.T) {
 	_, err := gateway.Marshal(gateway.RegisterAdapterRequest{
-		Config: map[string]any{"bad": struct{}{}},
+		Extra: map[string]any{"bad": struct{}{}},
 	})
 	require.Error(t, err)
 }
 
-func TestRegisterAgentConfigUnsupportedValue(t *testing.T) {
+func TestRegisterAgentExtraUnsupportedValue(t *testing.T) {
 	_, err := gateway.Marshal(gateway.RegisterAgentRequest{
-		Config: map[string]any{"bad": struct{}{}},
+		Extra: map[string]any{"bad": struct{}{}},
 	})
 	require.Error(t, err)
 }

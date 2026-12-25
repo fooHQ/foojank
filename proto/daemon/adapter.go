@@ -18,12 +18,12 @@ type Adapter struct {
 	Gateway     Ref
 	Host        string
 	Port        int
-	Config      map[string]any
+	Extra       map[string]any
 	CreatedAt   int64
 }
 
 // MarshalCbor encodes the adapter as a CBOR array:
-// [id, name, description, gateway, host, port, config, createdAt].
+// [id, name, description, gateway, host, port, extra, createdAt].
 func (m *Adapter) MarshalCbor(w io.Writer) error {
 	err := cboring.WriteArrayLength(8, w)
 	if err != nil {
@@ -52,7 +52,7 @@ func (m *Adapter) MarshalCbor(w io.Writer) error {
 		return err
 	}
 
-	err = writeAnyMap(m.Config, w)
+	err = writeAnyMap(m.Extra, w)
 	if err != nil {
 		return err
 	}
@@ -93,7 +93,7 @@ func (m *Adapter) UnmarshalCbor(r io.Reader) error {
 		return err
 	}
 
-	config, err := readAnyMap(r)
+	extra, err := readAnyMap(r)
 	if err != nil {
 		return err
 	}
@@ -105,7 +105,7 @@ func (m *Adapter) UnmarshalCbor(r io.Reader) error {
 
 	m.Host = host
 	m.Port = int(port)
-	m.Config = config
+	m.Extra = extra
 	m.CreatedAt = createdAt
 
 	return nil
