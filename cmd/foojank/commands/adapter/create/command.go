@@ -13,6 +13,7 @@ import (
 	"github.com/foohq/foojank/clients/daemon"
 	"github.com/foohq/foojank/cmd/foojank/actions"
 	"github.com/foohq/foojank/internal/config"
+	"github.com/foohq/foojank/internal/profile"
 )
 
 func NewCommand() *cli.Command {
@@ -20,6 +21,11 @@ func NewCommand() *cli.Command {
 		Name:  "create",
 		Usage: "Create an adapter",
 		Flags: []cli.Flag{
+			&cli.StringFlag{
+				Name:      flags.Profile,
+				Usage:     "profile file",
+				TakesFile: true,
+			},
 			&cli.StringFlag{
 				Name:  flags.Name,
 				Usage: "adapter name",
@@ -86,13 +92,23 @@ func action(ctx context.Context, _ *cli.Command) (err error) {
 	adapterName, _ := conf.String(flags.Name)
 	adapterDesc, _ := conf.String(flags.Description)
 	gatewayRef, _ := conf.String(flags.Gateway)
+	profPath, _ := conf.String(flags.Profile)
 
 	client := daemon.New(srv)
+
+	prof, err := profile.ParseAdapterFile(profPath)
+	if err != nil {
+		logger.ErrorContext(ctx, "Cannot parse profile %q: %v", profPath, err)
+		return err
+	}
 
 	_, err = client.CreateAdapter(ctx, protodaemon.CreateAdapterRequest{
 		Name:        adapterName,
 		Description: adapterDesc,
 		GatewayRef:  gatewayRef,
+		Host:        prof.Bind().Host(),
+		Port:        prof.Bind().Port(),
+		Config:      prof.Options(),
 	})
 	if err != nil {
 		logger.ErrorContext(ctx, "Cannot create adapter: %v", err)
@@ -106,12 +122,18 @@ func action(ctx context.Context, _ *cli.Command) (err error) {
 
 func validateConfiguration(conf *config.Config) error {
 	for _, opt := range []string{
+		flags.Profile,
 		flags.Name,
 		flags.Gateway,
 		flags.ServerURL,
 		flags.Credential,
 	} {
 		switch opt {
+		case flags.Profile:
+			v, ok := conf.String(opt)
+			if !ok || v == "" {
+				return errors.New("profile not configured")
+			}
 		case flags.Name:
 			v, ok := conf.String(opt)
 			if !ok || v == "" {
