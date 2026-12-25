@@ -942,6 +942,8 @@ func (h *Handler) CreateAdapter(ctx context.Context, params map[string]string, r
 			ID:   gateway.ID,
 			Name: gateway.Name,
 		},
+		Host:      req.Host,
+		Port:      req.Port,
 		Config:    req.Config,
 		CreatedAt: time.Now().UTC(),
 	})
@@ -968,6 +970,8 @@ func (h *Handler) CreateAdapter(ctx context.Context, params map[string]string, r
 
 	resp, err := h.conf.Gateway.RegisterAdapter(ctx, gateway.ID, protogw.RegisterAdapterRequest{
 		AdapterID: adapter.ID,
+		Host:      adapter.Host,
+		Port:      adapter.Port,
 		Config:    adapter.Config,
 	})
 	if err != nil {
@@ -1024,6 +1028,8 @@ func (h *Handler) GetAdapter(ctx context.Context, params map[string]string, req 
 				ID:   adapter.Gateway.ID,
 				Name: adapter.Gateway.Name,
 			},
+			Host:      adapter.Host,
+			Port:      adapter.Port,
 			Config:    adapter.Config,
 			CreatedAt: adapter.CreatedAt.Unix(),
 		},
@@ -1048,6 +1054,8 @@ func (h *Handler) ListAdapters(ctx context.Context, params map[string]string, re
 				ID:   entry.Gateway.ID,
 				Name: entry.Gateway.Name,
 			},
+			Host:      entry.Host,
+			Port:      entry.Port,
 			Config:    entry.Config,
 			CreatedAt: entry.CreatedAt.Unix(),
 		}
