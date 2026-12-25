@@ -110,6 +110,7 @@ func action(ctx context.Context, c *cli.Command) error {
 		formatter.NewStringCell("NAME").WithBold(),
 		formatter.NewStringCell("DESCRIPTION").WithBold(),
 		formatter.NewStringCell("GATEWAY").WithBold(),
+		formatter.NewStringCell("BIND").WithBold(),
 		formatter.NewStringCell("CREATED AT").WithBold(),
 		formatter.NewStringCell("CONFIG").WithBold(),
 	})
@@ -118,6 +119,7 @@ func action(ctx context.Context, c *cli.Command) error {
 		formatter.NewStringCell(adapter.Name),
 		formatter.NewStringCell(adapter.Description),
 		formatter.NewStringCell(gatewayName(adapter)),
+		formatter.NewStringCell(formatHostPort(adapter)),
 		formatter.NewTimeCell(time.Unix(adapter.CreatedAt, 0)),
 		formatter.NewStringMapCell(configStrings(adapter.Config)).WithKeyValueSeparator(" = ").WithSeparator("\n"),
 	})
@@ -140,6 +142,10 @@ func gatewayName(adapter protodaemon.Adapter) string {
 		return adapter.Gateway.Name
 	}
 	return adapter.Gateway.ID
+}
+
+func formatHostPort(adapter protodaemon.Adapter) string {
+	return fmt.Sprintf("%s:%d", adapter.Host, adapter.Port)
 }
 
 func configStrings(config map[string]any) map[string]string {
