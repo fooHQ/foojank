@@ -54,6 +54,7 @@ func TestMarshalUnmarshal(t *testing.T) {
 		PublicKey:   "UDUMMYGATEWAYPUBLICKEY",
 		JWT:         "header.payload.sig",
 		Extra:       map[string]string{"key1": "val1", "key2": "val2"},
+		CreatedAt:   1700000000,
 	}
 	testRole := daemon.Role{
 		Name:        "operator",

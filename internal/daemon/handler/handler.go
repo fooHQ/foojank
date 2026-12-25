@@ -800,6 +800,7 @@ func (h *Handler) CreateGateway(ctx context.Context, params map[string]string, r
 		PublicKey:   gatewayPublicKey,
 		JWT:         gatewayJWT,
 		Extra:       gatewayExtra,
+		CreatedAt:   time.Now().UTC(),
 	})
 	if err != nil {
 		if errors.Is(err, directory.ErrKeyExists) {
@@ -855,6 +856,7 @@ func (h *Handler) GetGateway(ctx context.Context, params map[string]string, req 
 			PublicKey:   gateway.PublicKey,
 			JWT:         gateway.JWT,
 			Extra:       gateway.Extra,
+			CreatedAt:   gateway.CreatedAt.Unix(),
 		},
 	}
 }
@@ -874,6 +876,7 @@ func (h *Handler) ListGateways(ctx context.Context, params map[string]string, re
 			Name:        entries[i].Name,
 			Description: entries[i].Description,
 			PublicKey:   entries[i].PublicKey,
+			CreatedAt:   entries[i].CreatedAt.Unix(),
 		}
 	}
 
