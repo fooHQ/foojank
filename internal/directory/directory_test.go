@@ -141,6 +141,8 @@ func TestAdapterDirectoryCreateGetDelete(t *testing.T) {
 			ID:   "gw1",
 			Name: "edge",
 		},
+		Host: "127.0.0.1",
+		Port: 8080,
 		Config: map[string]any{
 			"endpoint": "https://example.test",
 			"retries":  float64(3),
@@ -159,6 +161,8 @@ func TestAdapterDirectoryCreateGetDelete(t *testing.T) {
 	require.Equal(t, "edge", got.Gateway.Name)
 	require.Equal(t, "https://example.test", got.Config["endpoint"])
 	require.Equal(t, float64(3), got.Config["retries"])
+	require.Equal(t, "127.0.0.1", got.Host)
+	require.Equal(t, 8080, got.Port)
 	require.True(t, createdAt.Equal(got.CreatedAt))
 	require.Equal(t, entry.Revision, got.Revision)
 
