@@ -68,6 +68,8 @@ func TestMarshalUnmarshal(t *testing.T) {
 			name: "RegisterAdapterRequest",
 			input: gateway.RegisterAdapterRequest{
 				AdapterID: "adapter1",
+				Host:      "127.0.0.1",
+				Port:      8080,
 				Config: map[string]any{
 					"enabled":  true,
 					"endpoint": "https://example",
@@ -76,6 +78,8 @@ func TestMarshalUnmarshal(t *testing.T) {
 			},
 			want: gateway.RegisterAdapterRequest{
 				AdapterID: "adapter1",
+				Host:      "127.0.0.1",
+				Port:      8080,
 				Config: map[string]any{
 					"enabled":  true,
 					"endpoint": "https://example",
