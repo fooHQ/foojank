@@ -16,14 +16,16 @@ type Adapter struct {
 	Name        string
 	Description string
 	Gateway     Ref
+	Host        string
+	Port        int
 	Config      map[string]any
 	CreatedAt   int64
 }
 
 // MarshalCbor encodes the adapter as a CBOR array:
-// [id, name, description, gateway, config, createdAt].
+// [id, name, description, gateway, host, port, config, createdAt].
 func (m *Adapter) MarshalCbor(w io.Writer) error {
-	err := cboring.WriteArrayLength(6, w)
+	err := cboring.WriteArrayLength(8, w)
 	if err != nil {
 		return err
 	}
@@ -36,6 +38,16 @@ func (m *Adapter) MarshalCbor(w io.Writer) error {
 	}
 
 	err = m.Gateway.MarshalCbor(w)
+	if err != nil {
+		return err
+	}
+
+	err = cboring.WriteTextString(m.Host, w)
+	if err != nil {
+		return err
+	}
+
+	err = cboring.WriteInt(int64(m.Port), w)
 	if err != nil {
 		return err
 	}
@@ -54,7 +66,7 @@ func (m *Adapter) UnmarshalCbor(r io.Reader) error {
 	if err != nil {
 		return err
 	}
-	if l != 6 {
+	if l != 8 {
 		return errors.New("invalid message array length")
 	}
 
@@ -71,6 +83,16 @@ func (m *Adapter) UnmarshalCbor(r io.Reader) error {
 		return err
 	}
 
+	host, err := cboring.ReadTextString(r)
+	if err != nil {
+		return err
+	}
+
+	port, err := cboring.ReadInt(r)
+	if err != nil {
+		return err
+	}
+
 	config, err := readAnyMap(r)
 	if err != nil {
 		return err
@@ -81,6 +103,8 @@ func (m *Adapter) UnmarshalCbor(r io.Reader) error {
 		return err
 	}
 
+	m.Host = host
+	m.Port = int(port)
 	m.Config = config
 	m.CreatedAt = createdAt
 
